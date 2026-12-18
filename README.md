@@ -134,7 +134,8 @@ Le projet `bde_vote` contient cinq applications :
 - **resultats** : dépouillement, exports CSV et Excel, procès-verbal.
 
 La logique métier se trouve dans les fichiers `services.py` de chaque application. Les vues ne font
-qu'orchestrer. L'interface utilise Bootstrap 5 (via CDN) et s'adapte aux smartphones.
+qu'orchestrer. Le [guide de lecture du code](GUIDE_CODE.md) détaille l'architecture, la base
+PostgreSQL et les règles, avec des liens vers chaque ligne de code et les questions probables du jury. L'interface utilise Bootstrap 5 (via CDN) et s'adapte aux smartphones.
 
 ## Charte graphique et marque blanche
 

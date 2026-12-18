@@ -157,7 +157,9 @@ deux autres.
 
 Les notes de l'orateur de chaque diapositive indiquent qui la présente.
 
-Chacun commence par **lire et comprendre le code de ses applications** :
+Chacun commence par **lire et comprendre le code de ses applications**, avec le
+[guide de lecture du code](GUIDE_CODE.md) : architecture, base PostgreSQL, explication de chaque
+règle, questions probables du jury et exercices. Dans chaque application :
 
 - `models.py` : les données ;
 - `services.py` : les règles ;
