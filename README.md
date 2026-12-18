@@ -225,6 +225,12 @@ Le site se déploie en offre gratuite :
   WhiteNoise, HTTPS automatique) ;
 - **Supabase** fournit la base PostgreSQL et le stockage des fichiers téléversés.
 
+Supabase publie les tables du schéma `public` via son API REST, accessible avec la clé publique
+du projet. Django n'utilise pas cette API : le script [`docs/supabase_securite.sql`](docs/supabase_securite.sql)
+retire tout droit aux rôles publics (`anon`, `authenticated`) et active la sécurité par ligne (RLS)
+sur chaque nouvelle table. Il est déjà appliqué sur le projet `bde-vote` ; exécutez-le dans le
+**SQL Editor** de tout nouveau projet Supabase, avant le premier déploiement.
+
 Le stockage Supabase a deux compartiments, déjà créés :
 
 - `logos`, public, pour les logos des listes ;
