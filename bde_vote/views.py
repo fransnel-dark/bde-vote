@@ -2,6 +2,7 @@ from django.db.models import Count, Q
 from django.shortcuts import render
 
 from campagnes.models import Candidature, StatutValidation
+from elections import demo
 from elections.models import Election, InscriptionElectorale
 from elections.views import candidatures_en_attente, elections_visibles
 
@@ -38,10 +39,12 @@ def accueil(request):
             listes_validees=Count(
                 "candidatures", filter=Q(candidatures__statut=StatutValidation.VALIDE), distinct=True
             ),
-        )
+        ).order_by("-debut_vote")  # Meta.ordering est ignoré dans une requête avec agrégats
         return render(request, "accueil_admin.html", {
             "elections": elections,
             "en_attente": candidatures_en_attente(),
+            "demo_autorisee": demo.demo_autorisee(),
+            "demo_existe": demo.demo_existe(),
         })
 
     inscriptions = {

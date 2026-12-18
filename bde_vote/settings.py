@@ -220,6 +220,11 @@ ETABLISSEMENT = {
     "icone_32": env("ETABLISSEMENT_ICONE_32", "img/icone-dit-32.png"),
 }
 
+# --- Démonstration ----------------------------------------------------------
+# Sur le site en ligne, la démonstration (elections/demo.py) n'existe que si ce mot de passe
+# privé est défini : tous les comptes de démonstration le reçoivent. Vide = pas de démonstration.
+DEMO_MOT_DE_PASSE = env("DEMO_MOT_DE_PASSE")
+
 # --- E-mails ---------------------------------------------------------------
 if env("EMAIL_HOST"):
     EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"

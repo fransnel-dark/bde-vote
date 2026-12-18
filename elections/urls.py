@@ -7,6 +7,7 @@ app_name = "elections"
 urlpatterns = [
     path("", views.liste, name="liste"),
     path("nouvelle/", views.creer, name="creer"),
+    path("demo/reinitialiser/", views.reinitialiser_demo, name="reinitialiser_demo"),
     path("<int:pk>/", views.detail, name="detail"),
     path("<int:pk>/gestion/", views.gestion, name="gestion"),
     path("<int:pk>/modifier/", views.modifier, name="modifier"),

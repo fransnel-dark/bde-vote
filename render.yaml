@@ -53,3 +53,6 @@ services:
         sync: false
       - key: DJANGO_ADMIN_MOT_DE_PASSE
         sync: false
+      # Démonstration : mot de passe privé des comptes de démo (vide = pas de démonstration)
+      - key: DEMO_MOT_DE_PASSE
+        sync: false

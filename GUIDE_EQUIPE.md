@@ -16,7 +16,7 @@ Toutes les fonctionnalités du dossier `BDE-Vote_dossier_simplifie.pdf` existent
 - les 6 modèles ;
 - les 5 applications ;
 - les 6 règles de sécurité ;
-- 65 tests automatiques, réussis sous Python 3.12 et 3.14.
+- 68 tests automatiques, réussis sous Python 3.12 et 3.14.
 
 Une **première version** existe aussi pour tout ce qui accompagne le code :
 
@@ -74,7 +74,7 @@ copy .env.example .env
 .\.venv\Scripts\python.exe manage.py test
 ```
 
-Le résultat doit être `Ran 65 tests … OK` (le nombre augmentera quand on ajoutera des tests). Si
+Le résultat doit être `Ran 68 tests … OK` (le nombre augmentera quand on ajoutera des tests). Si
 c'est le cas, votre projet se comporte exactement comme celui des autres.
 
 ### Lancer le site
@@ -190,7 +190,7 @@ puis dans « En revue » quand votre *pull request* est ouverte.
 - [ ] Remplacer `[Prénom NOM]` et `[Nom de l'enseignant]` dans le rapport et les diapositives (Ctrl+H dans Google Docs et Slides).
 - [ ] Reformuler avec ses mots les sections du rapport et les diapositives de sa partie.
 - [ ] Relire les *pull requests* des deux autres.
-- [ ] Faire une répétition générale de la démo, la veille, avec `peupler_demo --reinitialiser`. Chacun répond seul à trois questions des deux autres sur sa partie.
+- [ ] Faire une répétition générale de la démo, la veille, après avoir cliqué sur **Réinitialiser la démonstration** (tableau de bord de l'administrateur, sur le site en ligne). Chacun répond seul à trois questions des deux autres sur sa partie.
 
 ## 6. Pourquoi certaines options n'apparaissent pas
 
@@ -206,7 +206,7 @@ avant la clôture.
 | **Résultats publiés** | Tout ce qui précède | Résultats | **Résultats** |
 
 Le bouton **Ouvrir le vote** reste grisé si la date de fin du vote est dépassée. Dans ce cas, en
-démo, relancez :
+démo, cliquez sur **Réinitialiser la démonstration** en bas du tableau de bord, ou relancez :
 
 ```powershell
 .\.venv\Scripts\python.exe manage.py peupler_demo --reinitialiser
@@ -218,4 +218,5 @@ démo, relancez :
 2. **ETU2026001** : cliquez sur **Voter**, choisissez une liste, puis **confirmez**. Revenez sur le bulletin : le site refuse un second vote.
 3. **ADMIN** : consultez la **Participation**, cliquez sur **Clôturer le vote** puis sur **Publier les résultats**, et ouvrez le **procès-verbal** et les exports.
 4. **ETU2026001** : consultez les **résultats publiés**.
-5. Pour recommencer : `peupler_demo --reinitialiser`.
+5. Les résultats complets d'un scrutin terminé sont aussi visibles tout de suite dans l'élection de l'année précédente.
+6. Pour recommencer : bouton **Réinitialiser la démonstration**, ou `peupler_demo --reinitialiser`.

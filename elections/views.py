@@ -44,7 +44,7 @@ def election_visible_ou_404(utilisateur, pk):
 def liste(request):
     elections = elections_visibles(request.user).annotate(
         nb_listes=Count("candidatures", filter=Q(candidatures__statut=StatutValidation.VALIDE), distinct=True)
-    )
+    ).order_by("-debut_vote")  # Meta.ordering est ignoré dans une requête avec agrégats
     return render(request, "elections/liste.html", {"elections": elections})
 
 
@@ -63,6 +63,29 @@ def detail(request, pk):
 
 
 # --- Administration ----------------------------------------------------------
+
+@admin_requis
+@require_POST
+def reinitialiser_demo(request):
+    """Recrée la démonstration (deux élections [Démo]) avec un calendrier à jour, avant une présentation."""
+    from . import demo
+
+    if not demo.demo_autorisee():
+        raise Http404("Démonstration désactivée.")
+    try:
+        resume = demo.creer_demo(reinitialiser=True)
+    except demo.DemoIndisponible as erreur:
+        messages.error(request, str(erreur))
+        return redirect("accueil")
+    messages.success(
+        request,
+        "La démonstration a été recréée : l'élection en cours est en préparation, celle de l'année "
+        "précédente a ses résultats publiés.",
+    )
+    for avertissement in resume["avertissements"]:
+        messages.warning(request, avertissement)
+    return redirect("accueil")
+
 
 @admin_requis
 def creer(request):

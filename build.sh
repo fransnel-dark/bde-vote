@@ -7,3 +7,6 @@ python manage.py collectstatic --no-input
 python manage.py migrate --no-input
 # Crée le compte administrateur si DJANGO_ADMIN_MATRICULE et DJANGO_ADMIN_MOT_DE_PASSE sont définis.
 python manage.py creer_admin
+# Charge la démonstration si DEMO_MOT_DE_PASSE est défini et qu'elle n'existe pas encore.
+# Un échec ici ne doit jamais bloquer la mise en ligne.
+python manage.py peupler_demo --si-absente || echo "Attention : démonstration non chargée."

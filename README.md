@@ -24,7 +24,7 @@ copy .env.example .env          # puis adaptez les valeurs
 Ensuite, choisissez une option :
 
 ```powershell
-# Option A : données de démonstration (1 élection, 3 listes, 43 électeurs)
+# Option A : données de démonstration (2 élections, 6 listes avec logos, 43 électeurs)
 .\.venv\Scripts\python.exe manage.py peupler_demo
 
 # Option B : partir de zéro avec votre propre compte administrateur
@@ -47,20 +47,34 @@ Ouvrez ensuite <http://127.0.0.1:8000/>.
 | Directeurs de campagne | `DIR001` à `DIR003` | `Directeur-Demo-2026` |
 | Étudiants | `ETU2026001` à `ETU2026040` | `Etudiant-Demo-2026` |
 
-Ces comptes servent uniquement à la démonstration. Dans l'élection de démo, la plage de vote
-s'étend sur 7 jours à partir de sa création. Pour ouvrir le vote, l'administrateur valide la liste
-« Les Éclaireurs » (facultatif), puis clique sur **Ouvrir le vote**.
+Ces comptes servent uniquement à la démonstration, qui contient deux élections :
+
+- **[Démo] Élection du Bureau des Étudiants** (année en cours), en préparation : trois listes avec
+  logo, dont « Les Éclaireurs », encore à valider, et un programme PDF. La plage de vote s'étend sur
+  7 jours à partir de sa création. Pour ouvrir le vote, l'administrateur valide la liste « Les
+  Éclaireurs » (facultatif), puis clique sur **Ouvrir le vote** ;
+- **[Démo] Élection du BDE** de l'année précédente, terminée : résultats publiés, participation par
+  filière et procès-verbal, sans avoir à rejouer tout le scrutin.
 
 Une fois la plage dépassée, le bouton « Ouvrir le vote » est grisé. Recréez alors la démo avec un
-calendrier à jour (les votes de la démo sont effacés) :
+calendrier à jour (les votes de la démo sont effacés), par le bouton **Réinitialiser la
+démonstration** du tableau de bord ou par la commande :
 
 ```powershell
 .\.venv\Scripts\python.exe manage.py peupler_demo --reinitialiser
 ```
 
-Sur le site en ligne (`DJANGO_DEBUG=0`), la commande refuse de s'exécuter : ces mots de passe sont
-publics. Pour une démonstration en ligne, ajoutez `--autoriser-production`, puis supprimez la démo
-(`--reinitialiser` la recrée, l'administration Django permet de la supprimer) dès qu'elle a servi.
+Sur le site en ligne (`DJANGO_DEBUG=0`), ces mots de passe publics ne sont jamais utilisés. La
+démonstration n'y existe que si la variable `DEMO_MOT_DE_PASSE` est définie (10 caractères au
+moins) : tous les comptes de démonstration reçoivent alors ce mot de passe privé. `build.sh` la
+charge au déploiement si elle n'existe pas encore, et le bouton du tableau de bord la réinitialise
+avant une présentation. Sans cette variable, ni la commande ni le bouton ne la créent.
+
+### Captures d'écran
+
+Les captures de [`docs/captures/`](docs/captures/) montrent la démonstration : page d'accueil
+publique, tableau de bord, validation d'une liste, bulletin de vote, participation, résultats et
+procès-verbal. Elles illustrent le manuel, le rapport et la présentation.
 
 Le travail en équipe (installation identique, Git, répartition, tâches restantes) est décrit dans
 [`GUIDE_EQUIPE.md`](GUIDE_EQUIPE.md).
@@ -163,7 +177,7 @@ accès à Internet pour s'afficher avec la bonne typographie.
 .\.venv\Scripts\python.exe manage.py test
 ```
 
-Résultat attendu : `Ran 65 tests … OK`, sous Python 3.12 (version du dossier) comme sous 3.14.
+Résultat attendu : `Ran 68 tests … OK`, sous Python 3.12 (version du dossier) comme sous 3.14.
 
 Les tests couvrent notamment : le vote unique, le refus hors plage horaire ou pour un non-inscrit,
 l'absence de lien entre bulletin et électeur, la visibilité des programmes et des résultats,
@@ -243,7 +257,8 @@ Le stockage Supabase a deux compartiments, déjà créés :
 Fichiers utilisés :
 
 - `render.yaml` : le plan Render (« Blueprint ») ;
-- `build.sh` : dépendances, `collectstatic`, `migrate`, puis création du compte administrateur ;
+- `build.sh` : dépendances, `collectstatic`, `migrate`, création du compte administrateur, puis
+  chargement de la démonstration si `DEMO_MOT_DE_PASSE` est défini ;
 - `requirements-production.txt` : ajoute `gunicorn` et `django-storages`.
 
 ### Mise en ligne
@@ -260,6 +275,7 @@ Fichiers utilisés :
 | `DB_PASSWORD` | le mot de passe de la base (section « Base de données ») |
 | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Supabase : **Project Settings > Storage > S3 Access Keys > New access key** |
 | `DJANGO_ADMIN_MATRICULE`, `DJANGO_ADMIN_MOT_DE_PASSE` | le compte administrateur créé au premier déploiement |
+| `DEMO_MOT_DE_PASSE` (facultatif) | mot de passe privé des comptes de démonstration ; vide = pas de démonstration |
 
    Si Supabase affiche un autre hôte de « Session pooler » (bouton **Connect**), corrigez
    `DB_HOST` dans l'onglet **Environment** du service Render.

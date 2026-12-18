@@ -149,18 +149,62 @@ class PagesTests(TestCase):
 class DemoTests(TestCase):
     """La commande peupler_demo doit pouvoir être relancée quand la plage de vote est dépassée."""
 
-    @override_settings(DEBUG=False)
-    def test_refusee_en_production_sans_autorisation_explicite(self):
+    @override_settings(DEBUG=False, DEMO_MOT_DE_PASSE="")
+    def test_refusee_en_ligne_sans_mot_de_passe_prive(self):
         from io import StringIO
 
         from django.core.management import call_command
         from django.core.management.base import CommandError
 
         with self.assertRaises(CommandError):
-            call_command("peupler_demo", "--electeurs", "5", stdout=StringIO())
+            call_command("peupler_demo", "--electeurs", "5", "--sans-fichiers", stdout=StringIO())
         self.assertFalse(Utilisateur.objects.filter(matricule="ADMIN").exists())
-        call_command("peupler_demo", "--electeurs", "5", "--autoriser-production", stdout=StringIO())
-        self.assertTrue(Election.objects.filter(titre__startswith="[Démo]").exists())
+        # Au déploiement, --si-absente ne bloque jamais la mise en ligne.
+        call_command("peupler_demo", "--si-absente", stdout=StringIO())
+        self.assertFalse(Election.objects.filter(titre__startswith="[Démo]").exists())
+
+    @override_settings(DEBUG=False, DEMO_MOT_DE_PASSE="Secret-Demo-123")
+    def test_en_ligne_les_comptes_recoivent_le_mot_de_passe_prive(self):
+        from io import StringIO
+
+        from django.core.management import call_command
+
+        call_command("peupler_demo", "--electeurs", "5", "--sans-fichiers", stdout=StringIO())
+        etudiant = Utilisateur.objects.get(matricule="ETU2026001")
+        self.assertTrue(etudiant.check_password("Secret-Demo-123"))
+        self.assertFalse(etudiant.check_password("Etudiant-Demo-2026"))
+        passee = Election.objects.get(titre__startswith="[Démo]", statut=Election.Statut.PUBLIE)
+        self.assertEqual(passee.bulletins.count(), passee.inscriptions.filter(a_vote=True).count())
+
+    @override_settings(DEBUG=False, DEMO_MOT_DE_PASSE="")
+    def test_bouton_de_demo_absent_en_ligne_sans_mot_de_passe(self):
+        admin = creer_utilisateur("ADM1", role=Utilisateur.Role.ADMIN)
+        self.client.force_login(admin)
+        self.assertNotContains(self.client.get(reverse("accueil")), "Démonstration")
+        reponse = self.client.post(reverse("elections:reinitialiser_demo"))
+        self.assertEqual(reponse.status_code, 404)
+
+    def test_bouton_de_demo_reserve_a_l_administration(self):
+        from elections import demo
+
+        etudiant = creer_utilisateur("ETU1")
+        self.client.force_login(etudiant)
+        self.assertEqual(self.client.post(reverse("elections:reinitialiser_demo")).status_code, 403)
+        self.assertFalse(demo.demo_existe())
+        admin = creer_utilisateur("ADM1", role=Utilisateur.Role.ADMIN)
+        self.client.force_login(admin)
+        with self.settings(MEDIA_ROOT=self.dossier_temporaire(), PRIVATE_MEDIA_ROOT=self.dossier_temporaire()):
+            reponse = self.client.post(reverse("elections:reinitialiser_demo"))
+        self.assertRedirects(reponse, reverse("accueil"))
+        self.assertEqual(Election.objects.filter(titre__startswith="[Démo]").count(), 2)
+
+    def dossier_temporaire(self):
+        import shutil
+        import tempfile
+
+        dossier = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, dossier, ignore_errors=True)
+        return dossier
 
     def test_reinitialiser_recree_une_demo_ouvrable(self):
         from io import StringIO
@@ -170,12 +214,12 @@ class DemoTests(TestCase):
 
         from vote.services import enregistrer_vote
 
-        call_command("peupler_demo", "--electeurs", "5", stdout=StringIO())
+        call_command("peupler_demo", "--electeurs", "5", "--sans-fichiers", stdout=StringIO())
         with self.assertRaises(CommandError):
-            call_command("peupler_demo", "--electeurs", "5", stdout=StringIO())
+            call_command("peupler_demo", "--electeurs", "5", "--sans-fichiers", stdout=StringIO())
 
         # La démo a servi (vote ouvert, un bulletin) puis sa plage de vote est dépassée.
-        demo = Election.objects.get(titre__startswith="[Démo]")
+        demo = Election.objects.get(titre__startswith="[Démo]", statut=Election.Statut.PREPARATION)
         services.ouvrir_vote(demo)
         enregistrer_vote(Utilisateur.objects.get(matricule="ETU2026001"), demo, None)
         Election.objects.filter(pk=demo.pk).update(fin_vote=timezone.now() - timedelta(hours=1))
@@ -183,9 +227,9 @@ class DemoTests(TestCase):
         autre = creer_election(titre="Élection réelle")
         inscrire(autre, creer_utilisateur("ETU2026099"))
 
-        call_command("peupler_demo", "--electeurs", "5", "--reinitialiser", stdout=StringIO())
+        call_command("peupler_demo", "--electeurs", "5", "--reinitialiser", "--sans-fichiers", stdout=StringIO())
 
-        nouvelle = Election.objects.get(titre__startswith="[Démo]")
+        nouvelle = Election.objects.exclude(statut=Election.Statut.PUBLIE).get(titre__startswith="[Démo]")
         self.assertEqual(nouvelle.statut, Election.Statut.PREPARATION)
         self.assertGreater(nouvelle.fin_vote, timezone.now() + timedelta(days=6))
         self.assertEqual(services.controles_ouverture(nouvelle)[0], [])
