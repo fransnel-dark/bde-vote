@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load tz %}
+{% block titre %}{% if election %}Modifier l'élection{% else %}Nouvelle élection{% endif %}{% endblock %}
+{% block contenu %}
+<div class="mx-auto" style="max-width: 760px;">
+  <div class="entete-page">
+    <div class="surtitre">{% if election %}{{ election }}{% else %}Administration{% endif %}</div>
+    <h1>{% if election %}Modifier l'élection{% else %}Nouvelle élection{% endif %}</h1>
+    <p class="text-body-secondary mb-0">Fixez le calendrier : la campagne précède le scrutin, et le vote n'est possible que pendant la plage indiquée.</p>
+  </div>
+  <form method="post" novalidate class="card">
+    <div class="card-body p-4">
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="alert alert-danger">{% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+      <div class="row">
+        <div class="col-md-8">{{ form.titre.as_field_group }}</div>
+        <div class="col-md-4">{{ form.annee_universitaire.as_field_group }}</div>
+      </div>
+      {{ form.description.as_field_group }}
+      <h2 class="h6 fw-bold mt-2"><i class="bi bi-megaphone me-1"></i>Campagne</h2>
+      <div class="row">
+        <div class="col-md-6">{{ form.debut_campagne.as_field_group }}</div>
+        <div class="col-md-6">{{ form.fin_campagne.as_field_group }}</div>
+      </div>
+      <h2 class="h6 fw-bold mt-2"><i class="bi bi-box-arrow-in-down me-1"></i>Scrutin</h2>
+      <div class="row">
+        <div class="col-md-6">{{ form.debut_vote.as_field_group }}</div>
+        <div class="col-md-6">{{ form.fin_vote.as_field_group }}</div>
+      </div>
+      {% get_current_timezone as fuseau %}
+      <p class="small text-body-secondary mb-0"><i class="bi bi-globe me-1"></i>Heures exprimées dans le fuseau horaire {{ fuseau }}.</p>
+    </div>
+    <div class="card-footer bg-transparent d-flex gap-2 justify-content-end">
+      <a class="btn btn-link" href="{% if election %}{% url 'elections:gestion' election.pk %}{% else %}{% url 'accueil' %}{% endif %}">Annuler</a>
+      <button class="btn btn-primary" type="submit">Enregistrer</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

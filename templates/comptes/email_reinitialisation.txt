@@ -1,0 +1,11 @@
+Bonjour {{ user.first_name|default:user.matricule }},
+
+Vous avez demandé à réinitialiser le mot de passe de votre compte BDE-Vote (matricule {{ user.matricule }}).
+Pour choisir un nouveau mot de passe, ouvrez ce lien :
+
+{{ protocol }}://{{ domain }}{% url 'comptes:reinitialisation_confirmation' uidb64=uid token=token %}
+
+Si vous n'êtes pas à l'origine de cette demande, ignorez simplement ce message.
+
+— BDE-Vote, élections du Bureau des Étudiants
+{{ etablissement.nom }}{% if etablissement.site %} · {{ etablissement.site }}{% endif %}

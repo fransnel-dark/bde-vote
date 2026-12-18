@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block titre %}Liste électorale — {{ election.titre }}{% endblock %}
+{% block contenu %}
+<nav aria-label="Fil d'Ariane" class="small mb-2"><a href="{% url 'elections:gestion' election.pk %}"><i class="bi bi-arrow-left me-1"></i>{{ election }}</a></nav>
+<div class="entete-page d-flex flex-wrap justify-content-between align-items-end gap-3">
+  <div>
+    <h1>Liste électorale</h1>
+    <p class="text-body-secondary mb-0">{{ total }} électeur{{ total|pluralize }} inscrit{{ total|pluralize }}{% if not election.en_preparation %} · liste figée depuis l'ouverture du vote{% endif %}</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    {% if identifiants_disponibles %}
+    <a class="btn btn-warning" href="{% url 'elections:telecharger_identifiants' election.pk %}"><i class="bi bi-download me-1"></i>Identifiants des nouveaux comptes</a>
+    {% endif %}
+    {% if election.en_preparation %}
+    <a class="btn btn-primary" href="{% url 'elections:importer_electeurs' election.pk %}"><i class="bi bi-upload me-1"></i>Importer</a>
+    {% endif %}
+  </div>
+</div>
+
+<form method="get" class="card mb-3">
+  <div class="card-body row g-2 align-items-end">
+    <div class="col-md-5">{{ filtre.q.as_field_group }}</div>
+    <div class="col-6 col-md-3">{{ filtre.filiere.as_field_group }}</div>
+    <div class="col-6 col-md-2">{{ filtre.a_vote.as_field_group }}</div>
+    <div class="col-md-2 mb-3"><button class="btn btn-outline-primary w-100" type="submit"><i class="bi bi-search me-1"></i>Filtrer</button></div>
+  </div>
+</form>
+
+<div class="card">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead><tr><th>Matricule</th><th>Nom</th><th>Filière</th><th>E-mail</th><th>Émargement</th><th class="text-end">Actions</th></tr></thead>
+      <tbody>
+        {% for i in page %}
+        <tr>
+          <td><code>{{ i.electeur.matricule }}</code></td>
+          <td>{{ i.electeur.get_full_name }}</td>
+          <td class="small">{{ i.electeur.filiere|default:"—" }}</td>
+          <td class="small">{{ i.electeur.email|default:"—" }}</td>
+          <td>{% if i.a_vote %}<span class="badge text-bg-success"><i class="bi bi-check2 me-1"></i>A voté</span>{% else %}<span class="text-body-secondary small">—</span>{% endif %}</td>
+          <td class="text-end">
+            <div class="d-inline-flex gap-1">
+              <form method="post" action="{% url 'comptes:reinitialiser_mot_de_passe' i.electeur.pk %}"
+                    data-confirmer="Générer un nouveau mot de passe provisoire pour {{ i.electeur.get_full_name }} ?">
+                {% csrf_token %}<input type="hidden" name="retour" value="{{ request.get_full_path }}">
+                <button class="btn btn-sm btn-outline-secondary" type="submit" title="Nouveau mot de passe provisoire"><i class="bi bi-key"></i><span class="visually-hidden">Nouveau mot de passe</span></button>
+              </form>
+              {% if election.en_preparation %}
+              <form method="post" action="{% url 'elections:retirer_electeur' election.pk i.pk %}"
+                    data-confirmer="Retirer {{ i.electeur.get_full_name }} de la liste électorale ?">
+                {% csrf_token %}
+                <button class="btn btn-sm btn-outline-danger" type="submit" title="Retirer de la liste"><i class="bi bi-person-dash"></i><span class="visually-hidden">Retirer</span></button>
+              </form>
+              {% endif %}
+            </div>
+          </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="text-center text-body-secondary py-4">Aucun électeur{% if filtre.has_changed %} ne correspond à ces critères{% else %} : importez la liste des étudiants{% endif %}.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% if page.has_other_pages %}
+<nav class="mt-3" aria-label="Pagination">
+  <ul class="pagination justify-content-center">
+    {% if page.has_previous %}<li class="page-item"><a class="page-link" href="?{{ parametres }}&page={{ page.previous_page_number }}">Précédent</a></li>{% endif %}
+    <li class="page-item disabled"><span class="page-link">Page {{ page.number }} / {{ page.paginator.num_pages }}</span></li>
+    {% if page.has_next %}<li class="page-item"><a class="page-link" href="?{{ parametres }}&page={{ page.next_page_number }}">Suivant</a></li>{% endif %}
+  </ul>
+</nav>
+{% endif %}
+{% endblock %}

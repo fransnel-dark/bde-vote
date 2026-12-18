@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% load bde_ui %}
+{% block titre %}Gestion — {{ election.titre }}{% endblock %}
+{% block contenu %}
+<nav aria-label="Fil d'Ariane" class="small mb-2"><a href="{% url 'accueil' %}"><i class="bi bi-arrow-left me-1"></i>Tableau de bord</a></nav>
+<div class="entete-page d-flex flex-wrap justify-content-between align-items-end gap-3">
+  <div>
+    <div class="surtitre">{{ election.annee_universitaire }}</div>
+    <h1>{{ election.titre }}</h1>
+    <div class="d-flex flex-wrap align-items-center gap-2">{% badge_election election %}<span class="text-body-secondary small">{{ election.phase }}</span></div>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    {% if election.statut == "preparation" %}
+      <form method="post" action="{% url 'elections:ouvrir_vote' election.pk %}"
+            data-confirmer="Ouvrir le vote ? La liste électorale, les listes candidates et les programmes seront figés.">
+        {% csrf_token %}
+        <button class="btn btn-success" type="submit" {% if bloquants %}disabled{% endif %}><i class="bi bi-unlock me-1"></i>Ouvrir le vote</button>
+      </form>
+    {% elif election.statut == "ouvert" %}
+      <form method="post" action="{% url 'elections:cloturer_vote' election.pk %}"
+            data-confirmer="Clôturer définitivement le vote ? Plus aucun bulletin ne pourra être déposé.">
+        {% csrf_token %}
+        <button class="btn btn-warning" type="submit"><i class="bi bi-lock me-1"></i>Clôturer le vote</button>
+      </form>
+    {% elif election.statut == "clos" %}
+      <a class="btn btn-outline-primary" href="{% url 'resultats:resultats' election.pk %}"><i class="bi bi-bar-chart me-1"></i>Dépouillement</a>
+      <form method="post" action="{% url 'elections:publier_resultats' election.pk %}"
+            data-confirmer="Publier les résultats ? Ils seront visibles par tous les électeurs.">
+        {% csrf_token %}
+        <button class="btn btn-primary" type="submit"><i class="bi bi-megaphone me-1"></i>Publier les résultats</button>
+      </form>
+    {% else %}
+      <a class="btn btn-primary" href="{% url 'resultats:resultats' election.pk %}"><i class="bi bi-bar-chart me-1"></i>Résultats publiés</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3"><div class="tuile"><div class="tuile-libelle">Électeurs inscrits</div><div class="tuile-valeur">{{ nb_inscrits }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="tuile"><div class="tuile-libelle">Listes validées</div><div class="tuile-valeur">{{ nb_validees }} <span class="fs-6 text-body-secondary fw-normal">sur {{ candidatures|length }}</span></div></div></div>
+  <div class="col-6 col-lg-3"><div class="tuile"><div class="tuile-libelle">Votants</div><div class="tuile-valeur">{{ nb_votants }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="tuile"><div class="tuile-libelle">Participation</div><div class="tuile-valeur">{{ election.taux_participation }} %</div>
+    {% if election.statut != "preparation" %}<a class="tuile-detail" href="{% url 'elections:participation' election.pk %}">Suivre la participation</a>{% endif %}</div></div>
+</div>
+
+{% if bloquants or avertissements %}
+<div class="card mb-4 {% if bloquants %}border-danger{% else %}border-warning{% endif %}">
+  <div class="card-header"><i class="bi bi-clipboard-check me-2"></i>Avant d'ouvrir le vote</div>
+  <ul class="list-group list-group-flush small">
+    {% for b in bloquants %}<li class="list-group-item text-danger"><i class="bi bi-x-circle me-2"></i>{{ b }}</li>{% endfor %}
+    {% for a in avertissements %}<li class="list-group-item"><i class="bi bi-exclamation-triangle text-warning me-2"></i>{{ a }}</li>{% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-people me-2"></i>Listes candidates</span>
+        {% if election.en_preparation %}<a class="btn btn-sm btn-primary" href="{% url 'campagnes:nouvelle' election.pk %}"><i class="bi bi-plus-lg me-1"></i>Enregistrer une liste</a>{% endif %}
+      </div>
+      {% if candidatures %}
+      <div class="table-responsive">
+        <table class="table align-middle mb-0">
+          <thead><tr><th>Liste</th><th>Directeur de campagne</th><th>Fiche</th><th>Programme</th></tr></thead>
+          <tbody>
+            {% for c in candidatures %}
+            <tr>
+              <td><a class="fw-semibold" href="{{ c.get_absolute_url }}">{{ c.nom }}</a></td>
+              <td class="small">{{ c.directeur.get_full_name }}<div class="text-body-secondary">{{ c.directeur.matricule }}</div></td>
+              <td>{% badge_validation c %}</td>
+              <td>{% badge_validation c.programme %}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <div class="card-body text-body-secondary small">Aucune liste enregistrée. Enregistrez chaque liste avec son Directeur de campagne : un compte lui est créé automatiquement.</div>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card mb-3">
+      <div class="card-header">Liste électorale</div>
+      <div class="list-group list-group-flush">
+        <a class="list-group-item list-group-item-action" href="{% url 'elections:electeurs' election.pk %}"><i class="bi bi-person-lines-fill me-2"></i>Voir les {{ nb_inscrits }} électeurs</a>
+        {% if election.en_preparation %}<a class="list-group-item list-group-item-action" href="{% url 'elections:importer_electeurs' election.pk %}"><i class="bi bi-upload me-2"></i>Importer des étudiants (CSV, Excel)</a>{% endif %}
+        {% if election.statut != "preparation" %}<a class="list-group-item list-group-item-action" href="{% url 'elections:participation' election.pk %}"><i class="bi bi-activity me-2"></i>Participation par filière</a>{% endif %}
+      </div>
+    </div>
+    <div class="card mb-3">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Calendrier</span>
+        {% if election.calendrier_modifiable %}<a class="btn btn-sm btn-outline-primary" href="{% url 'elections:modifier' election.pk %}">Modifier</a>{% endif %}
+      </div>
+      <div class="card-body">{% include "elections/_calendrier.html" %}</div>
+    </div>
+    {% if election.resultats_disponibles %}
+    <div class="card mb-3">
+      <div class="card-header">Résultats</div>
+      <div class="list-group list-group-flush">
+        <a class="list-group-item list-group-item-action" href="{% url 'resultats:resultats' election.pk %}"><i class="bi bi-bar-chart me-2"></i>Dépouillement</a>
+        <a class="list-group-item list-group-item-action" href="{% url 'resultats:proces_verbal' election.pk %}"><i class="bi bi-file-earmark-text me-2"></i>Procès-verbal imprimable</a>
+        <a class="list-group-item list-group-item-action" href="{% url 'resultats:export_xlsx' election.pk %}"><i class="bi bi-file-earmark-excel me-2"></i>Export Excel</a>
+        <a class="list-group-item list-group-item-action" href="{% url 'resultats:export_csv' election.pk %}"><i class="bi bi-filetype-csv me-2"></i>Export CSV</a>
+      </div>
+    </div>
+    {% endif %}
+    {% if election.en_preparation %}
+    <form method="post" action="{% url 'elections:supprimer' election.pk %}"
+          data-confirmer="Supprimer définitivement cette élection, sa liste électorale et ses listes candidates ?">
+      {% csrf_token %}
+      <button class="btn btn-sm btn-outline-danger" type="submit"><i class="bi bi-trash me-1"></i>Supprimer l'élection</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

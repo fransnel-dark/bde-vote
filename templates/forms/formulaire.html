@@ -1,0 +1,7 @@
+{% if form.non_field_errors %}
+<div class="alert alert-danger" role="alert">
+  {% for erreur in form.non_field_errors %}<div>{{ erreur }}</div>{% endfor %}
+</div>
+{% endif %}
+{% for champ in form.hidden_fields %}{{ champ }}{% for erreur in champ.errors %}<div class="text-danger small">{{ erreur }}</div>{% endfor %}{% endfor %}
+{% for champ in form.visible_fields %}{{ champ.as_field_group }}{% endfor %}

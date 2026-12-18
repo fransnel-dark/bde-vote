@@ -1,0 +1,16 @@
+<div class="row g-2 align-items-start border-bottom pb-2 mb-3" data-formset-ligne>
+  {% for champ in f.hidden_fields %}{{ champ }}{% endfor %}
+  <div class="col-6 col-md-3">{{ f.prenom.as_field_group }}</div>
+  <div class="col-6 col-md-3">{{ f.nom.as_field_group }}</div>
+  <div class="col-7 col-md-3">{{ f.poste.as_field_group }}</div>
+  <div class="col-5 col-md-2">{{ f.filiere.as_field_group }}</div>
+  <div class="col-md-1 pt-md-4">
+    {% if f.instance.pk %}
+    <div class="form-check mt-md-2" title="Supprimer ce membre">
+      {{ f.DELETE }}<label class="form-check-label small" for="{{ f.DELETE.id_for_label }}">Suppr.</label>
+    </div>
+    {% else %}
+    <button type="button" class="btn btn-sm btn-link text-danger mt-md-1 px-0" onclick="this.closest('[data-formset-ligne]').querySelectorAll('input').forEach(function(i){ if(i.type!=='hidden') i.value=''; }); this.closest('[data-formset-ligne]').classList.add('d-none');" title="Retirer cette ligne"><i class="bi bi-x-lg"></i><span class="visually-hidden">Retirer</span></button>
+    {% endif %}
+  </div>
+</div>

@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% load bde_ui %}
+{% block titre %}Résultats — {{ election.titre }}{% endblock %}
+{% block contenu %}
+<nav aria-label="Fil d'Ariane" class="small mb-2">
+  <a href="{% if user.est_admin %}{% url 'elections:gestion' election.pk %}{% else %}{{ election.get_absolute_url }}{% endif %}"><i class="bi bi-arrow-left me-1"></i>{{ election }}</a>
+</nav>
+<div class="entete-page d-flex flex-wrap justify-content-between align-items-end gap-3">
+  <div>
+    <div class="surtitre">{{ election.annee_universitaire }}</div>
+    <h1>Résultats du scrutin</h1>
+    <div class="d-flex flex-wrap align-items-center gap-2">{% badge_election election %}
+      {% if election.clos_le %}<span class="small text-body-secondary">Vote clôturé le {{ election.clos_le|date:"j F Y à H:i" }}</span>{% endif %}</div>
+  </div>
+  {% if user.est_admin %}
+  <div class="d-flex flex-wrap gap-2 no-print">
+    <a class="btn btn-outline-primary" href="{% url 'resultats:proces_verbal' election.pk %}"><i class="bi bi-file-earmark-text me-1"></i>Procès-verbal</a>
+    <a class="btn btn-outline-primary" href="{% url 'resultats:export_xlsx' election.pk %}"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
+    <a class="btn btn-outline-primary" href="{% url 'resultats:export_csv' election.pk %}"><i class="bi bi-filetype-csv me-1"></i>CSV</a>
+  </div>
+  {% endif %}
+</div>
+
+{% if user.est_admin and election.statut == "clos" %}
+<div class="alert alert-info d-flex flex-wrap justify-content-between align-items-center gap-2">
+  <span><i class="bi bi-eye-slash me-1"></i>Dépouillement visible uniquement par l'administration tant que les résultats ne sont pas publiés.</span>
+  <form method="post" action="{% url 'elections:publier_resultats' election.pk %}" data-confirmer="Publier les résultats ? Ils seront visibles par tous les électeurs.">
+    {% csrf_token %}<button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-megaphone me-1"></i>Publier les résultats</button>
+  </form>
+</div>
+{% endif %}
+
+{% if r.gagnantes %}
+<div class="card mb-4 border-success">
+  <div class="card-body d-flex flex-wrap align-items-center gap-3">
+    {% if r.egalite %}
+      <i class="bi bi-distribute-horizontal fs-1 text-warning"></i>
+      <div>
+        <div class="fw-bold fs-5">Égalité en tête</div>
+        <div class="text-body-secondary">{% for l in r.gagnantes %}{{ l.candidature.nom }}{% if not forloop.last %}, {% endif %}{% endfor %} — {{ r.gagnantes.0.voix }} voix chacune. Le règlement électoral s'applique pour départager.</div>
+      </div>
+    {% else %}
+      {% with g=r.gagnantes.0 %}
+      {% if g.candidature.logo %}<img class="logo-liste" src="{{ g.candidature.logo.url }}" alt="">{% else %}<span class="logo-liste" aria-hidden="true">{{ g.candidature.nom|initiales }}</span>{% endif %}
+      <div>
+        <div class="surtitre text-success"><i class="bi bi-trophy me-1"></i>Liste élue</div>
+        <div class="fw-bold fs-4">{{ g.candidature.nom }}</div>
+        <div class="text-body-secondary">{{ g.voix }} voix · {{ g.pourcentage_exprimes }} % des suffrages exprimés</div>
+      </div>
+      {% endwith %}
+    {% endif %}
+  </div>
+</div>
+{% elif r.bulletins %}
+<div class="alert alert-secondary">Aucun suffrage exprimé : tous les bulletins sont blancs.</div>
+{% else %}
+<div class="alert alert-secondary">Aucun bulletin n'a été déposé.</div>
+{% endif %}
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3"><div class="tuile"><div class="tuile-libelle">Inscrits</div><div class="tuile-valeur">{{ r.inscrits }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="tuile"><div class="tuile-libelle">Votants</div><div class="tuile-valeur">{{ r.votants }}</div><div class="tuile-detail">Participation {{ r.participation }} %</div></div></div>
+  <div class="col-6 col-lg-3"><div class="tuile"><div class="tuile-libelle">Bulletins blancs</div><div class="tuile-valeur">{{ r.blancs }}</div><div class="tuile-detail">{{ r.pourcentage_blancs }} % des votants</div></div></div>
+  <div class="col-6 col-lg-3"><div class="tuile"><div class="tuile-libelle">Suffrages exprimés</div><div class="tuile-valeur">{{ r.exprimes }}</div></div></div>
+</div>
+
+<div class="card mb-4">
+  <div class="card-header">Voix par liste</div>
+  <div class="card-body">
+    <ul class="barres">
+      {% for l in r.lignes %}
+      <li title="{{ l.candidature.nom }} : {{ l.voix }} voix, {{ l.pourcentage_exprimes }} % des suffrages exprimés">
+        <span class="barre-libelle">{{ l.candidature.nom }}{% if l.est_gagnante and not r.egalite %} <i class="bi bi-trophy-fill text-success ms-1" aria-label="liste élue"></i>{% endif %}</span>
+        <span class="barre-piste">
+          <span class="barre" style="width: {{ l.voix|largeur:r.echelle }}%"></span>
+          <span class="barre-valeur">{{ l.voix }} <small>· {{ l.pourcentage_exprimes }} %</small></span>
+        </span>
+      </li>
+      {% endfor %}
+      <li class="border-top mt-1 pt-2" title="Votes blancs : {{ r.blancs }}, {{ r.pourcentage_blancs }} % des votants">
+        <span class="barre-libelle text-body-secondary">Votes blancs</span>
+        <span class="barre-piste">
+          <span class="barre neutre" style="width: {{ r.blancs|largeur:r.echelle }}%"></span>
+          <span class="barre-valeur">{{ r.blancs }} <small>· {{ r.pourcentage_blancs }} % des votants</small></span>
+        </span>
+      </li>
+    </ul>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">Détail</div>
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead><tr><th>Rang</th><th>Liste</th><th class="text-end">Voix</th><th class="text-end">% des exprimés</th><th class="text-end">% des votants</th></tr></thead>
+      <tbody>
+        {% for l in r.lignes %}
+        <tr{% if l.est_gagnante %} class="fw-semibold"{% endif %}>
+          <td class="nombre">{{ l.rang }}</td>
+          <td>{{ l.candidature.nom }}</td>
+          <td class="text-end nombre">{{ l.voix }}</td>
+          <td class="text-end nombre">{{ l.pourcentage_exprimes }} %</td>
+          <td class="text-end nombre">{{ l.pourcentage_votants }} %</td>
+        </tr>
+        {% endfor %}
+        <tr class="text-body-secondary"><td></td><td>Votes blancs</td><td class="text-end nombre">{{ r.blancs }}</td><td class="text-end">—</td><td class="text-end nombre">{{ r.pourcentage_blancs }} %</td></tr>
+      </tbody>
+      <tfoot><tr><th></th><th>Total des bulletins</th><th class="text-end nombre">{{ r.bulletins }}</th><th></th><th></th></tr></tfoot>
+    </table>
+  </div>
+</div>
+
+{% if user.est_admin %}
+<p class="small mt-3 {% if r.coherent %}text-success{% else %}text-danger fw-semibold{% endif %}">
+  <i class="bi {% if r.coherent %}bi-check2-circle{% else %}bi-exclamation-octagon{% endif %} me-1"></i>
+  Contrôle : {{ r.bulletins }} bulletin{{ r.bulletins|pluralize }} dans l'urne pour {{ r.votants }} émargement{{ r.votants|pluralize }}{% if r.coherent %} — cohérent.{% else %} — écart détecté, à vérifier.{% endif %}
+</p>
+{% endif %}
+{% endblock %}

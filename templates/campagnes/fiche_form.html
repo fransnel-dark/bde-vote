@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block titre %}Fiche — {{ candidature.nom }}{% endblock %}
+{% block contenu %}
+<div class="mx-auto" style="max-width: 900px;">
+  <nav aria-label="Fil d'Ariane" class="small mb-2"><a href="{{ candidature.get_absolute_url }}"><i class="bi bi-arrow-left me-1"></i>{{ candidature.nom }}</a></nav>
+  <div class="entete-page">
+    <h1>Fiche de la liste</h1>
+    <p class="text-body-secondary mb-0">Nom, slogan, logo et composition de l'équipe. Enregistrez autant de fois que nécessaire, puis soumettez la fiche à l'administration.</p>
+  </div>
+
+  <form method="post" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+    <div class="card mb-4">
+      <div class="card-header">Identité de la liste</div>
+      <div class="card-body">
+        {% if form.non_field_errors %}<div class="alert alert-danger">{% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+        <div class="row">
+          <div class="col-md-6">{{ form.nom.as_field_group }}</div>
+          <div class="col-md-6">{{ form.slogan.as_field_group }}</div>
+        </div>
+        <div class="d-flex gap-3 align-items-start">
+          {% if candidature.logo %}<img class="logo-liste" src="{{ candidature.logo.url }}" alt="Logo actuel">{% endif %}
+          <div class="flex-grow-1">{{ form.logo.as_field_group }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card mb-4" data-formset="membres">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Membres de la liste</span>
+        <button class="btn btn-sm btn-outline-primary" type="button" data-formset-ajouter><i class="bi bi-person-plus me-1"></i>Ajouter un membre</button>
+      </div>
+      <div class="card-body">
+        {{ formset.management_form }}
+        {% if formset.non_form_errors %}<div class="alert alert-danger">{% for e in formset.non_form_errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+        <datalist id="postes-suggeres">{% for p in postes %}<option value="{{ p }}">{% endfor %}</datalist>
+        <div data-formset-lignes>
+          {% for f in formset %}{% include "campagnes/_ligne_membre.html" with f=f %}{% endfor %}
+        </div>
+        {% if not formset.forms %}<p class="small text-body-secondary mb-0" data-vide>Ajoutez les membres de votre équipe (président(e), trésorier(ère)…).</p>{% endif %}
+        <template data-formset-modele>{% include "campagnes/_ligne_membre.html" with f=formset.empty_form %}</template>
+      </div>
+    </div>
+
+    <div class="d-flex justify-content-end gap-2">
+      <a class="btn btn-link" href="{{ candidature.get_absolute_url }}">Annuler</a>
+      <button class="btn btn-primary" type="submit"><i class="bi bi-save me-1"></i>Enregistrer la fiche</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

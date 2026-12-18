@@ -1,0 +1,55 @@
+# Plan de déploiement Render (« Blueprint ») : New + > Blueprint > choisir le dépôt GitHub.
+# Les variables marquées « sync: false » sont des secrets : Render les demande lors de la création
+# (voir README, section Déploiement). Les autres valeurs Supabase ne sont pas secrètes.
+services:
+  - type: web
+    name: bde-vote
+    runtime: python
+    region: frankfurt
+    plan: free
+    buildCommand: bash build.sh
+    startCommand: python -m gunicorn bde_vote.wsgi --workers 2 --timeout 60
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: DJANGO_DEBUG
+        value: "0"
+      - key: DJANGO_BEHIND_PROXY
+        value: "1"
+      - key: DJANGO_SECURE_SSL_REDIRECT
+        value: "1"
+      - key: DJANGO_TIME_ZONE
+        value: Africa/Dakar
+      # Base PostgreSQL Supabase (connexion « Session pooler »)
+      - key: DB_ENGINE
+        value: postgresql
+      - key: DB_SSLMODE
+        value: require
+      - key: DB_NAME
+        value: postgres
+      - key: DB_PORT
+        value: "5432"
+      - key: DB_HOST
+        value: aws-0-eu-central-1.pooler.supabase.com
+      - key: DB_USER
+        value: postgres.kjhjoojmiehheeanmkpp
+      - key: DB_PASSWORD
+        sync: false
+      # Fichiers téléversés (logos, programmes PDF) sur Supabase Storage
+      - key: S3_ENDPOINT
+        value: https://kjhjoojmiehheeanmkpp.supabase.co/storage/v1/s3
+      - key: S3_REGION
+        value: eu-central-1
+      - key: S3_ACCESS_KEY_ID
+        sync: false
+      - key: S3_SECRET_ACCESS_KEY
+        sync: false
+      - key: S3_PUBLIC_DOMAIN
+        value: kjhjoojmiehheeanmkpp.supabase.co/storage/v1/object/public/logos
+      # Premier compte administrateur (créé une seule fois)
+      - key: DJANGO_ADMIN_MATRICULE
+        sync: false
+      - key: DJANGO_ADMIN_MOT_DE_PASSE
+        sync: false

@@ -1,0 +1,35 @@
+%% Diagramme d'états : cycle de vie d'une élection
+stateDiagram-v2
+    direction TB
+    state "En préparation" as Preparation
+    state "Vote ouvert" as Ouvert
+    state "Vote clos" as Clos
+    state "Résultats publiés" as Publie
+
+    [*] --> Preparation : création par l'administrateur
+    Preparation --> Ouvert : Ouvrir le vote
+    Ouvert --> Clos : Clôturer le vote
+    Clos --> Publie : Publier les résultats
+    Publie --> [*]
+
+    note right of Preparation
+        Import des électeurs et des listes,
+        validation des fiches et programmes.
+        Ouverture refusée sans électeur,
+        sans liste validée ou si la date
+        de fin du vote est dépassée.
+    end note
+    note right of Ouvert
+        Programmes figés.
+        Vote dans la plage horaire.
+        L'administration ne voit
+        que la participation.
+    end note
+    note right of Clos
+        Dépouillement visible par
+        l'administration seulement.
+    end note
+    note right of Publie
+        Résultats, procès-verbal, exports.
+        Visibles par tous les étudiants.
+    end note

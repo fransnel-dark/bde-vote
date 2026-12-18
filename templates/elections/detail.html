@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% load bde_ui %}
+{% block titre %}{{ election.titre }}{% endblock %}
+{% block contenu %}
+<div class="entete-page d-flex flex-wrap justify-content-between align-items-end gap-3">
+  <div>
+    <div class="surtitre">{{ election.annee_universitaire }}</div>
+    <h1>{{ election.titre }}</h1>
+    <div class="d-flex flex-wrap align-items-center gap-2">{% badge_election election %}<span class="text-body-secondary small">{{ election.phase }}</span></div>
+  </div>
+  {% if user.est_admin %}<a class="btn btn-outline-primary" href="{% url 'elections:gestion' election.pk %}"><i class="bi bi-sliders me-1"></i>Gérer</a>{% endif %}
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8 order-2 order-lg-1">
+    <h2 class="h5 fw-bold mb-3">Listes candidates</h2>
+    {% for c in candidatures %}
+    <div class="card mb-3">
+      <div class="card-body d-flex gap-3 align-items-center">
+        {% if c.logo %}<img class="logo-liste" src="{{ c.logo.url }}" alt="Logo de {{ c.nom }}">{% else %}<span class="logo-liste" aria-hidden="true">{{ c.nom|initiales }}</span>{% endif %}
+        <div class="flex-grow-1">
+          <a class="h6 fw-bold stretched-link mb-0" href="{{ c.get_absolute_url }}">{{ c.nom }}</a>
+          {% if c.slogan %}<div class="text-body-secondary fst-italic">« {{ c.slogan }} »</div>{% endif %}
+        </div>
+        {% if c.programme.est_valide %}<span class="small text-body-secondary d-none d-sm-inline">Voir le programme <i class="bi bi-chevron-right"></i></span>{% endif %}
+      </div>
+    </div>
+    {% empty %}
+    <div class="card"><div class="card-body text-body-secondary text-center py-4">
+      Les listes candidates seront affichées ici dès leur validation par l'administration.
+    </div></div>
+    {% endfor %}
+  </div>
+
+  <div class="col-lg-4 order-1 order-lg-2">
+    <div class="card mb-3">
+      <div class="card-body">
+        {% if inscription %}
+          {% if inscription.a_vote %}
+            <div class="text-center py-2">
+              <i class="bi bi-check2-circle display-6 text-success"></i>
+              <div class="fw-bold mt-2">Vous avez voté</div>
+              <div class="small text-body-secondary">Votre vote est enregistré et définitif.</div>
+            </div>
+          {% elif election.vote_en_cours %}
+            <div class="fw-bold mb-1">Le vote est ouvert</div>
+            <p class="small text-body-secondary">Jusqu'au {{ election.fin_vote|date:"l j F à H:i" }}. Vous ne pouvez voter qu'une seule fois.</p>
+            <a class="btn btn-primary btn-lg w-100" href="{% url 'vote:bulletin' election.pk %}"><i class="bi bi-box-arrow-in-down me-2"></i>Voter</a>
+          {% elif election.resultats_disponibles %}
+            <div class="fw-bold">Le vote est clôturé</div>
+            <div class="small text-body-secondary">Vous n'avez pas pris part à ce scrutin.</div>
+          {% else %}
+            <div class="fw-bold mb-1"><i class="bi bi-person-check me-1 text-success"></i>Vous êtes inscrit(e)</div>
+            <div class="small text-body-secondary">Vous pourrez voter du {{ election.debut_vote|date:"j F à H:i" }} au {{ election.fin_vote|date:"j F à H:i" }}.</div>
+          {% endif %}
+        {% else %}
+          <div class="small text-body-secondary"><i class="bi bi-info-circle me-1"></i>Vous n'êtes pas inscrit(e) sur la liste électorale de cette élection.</div>
+        {% endif %}
+        {% if election.resultats_publies %}
+          <a class="btn btn-outline-primary w-100 mt-3" href="{% url 'resultats:resultats' election.pk %}"><i class="bi bi-bar-chart me-1"></i>Voir les résultats</a>
+        {% endif %}
+      </div>
+    </div>
+
+    {% for c in mes_listes %}
+    <div class="card mb-3 border-primary">
+      <div class="card-body">
+        <div class="small text-body-secondary">Vous dirigez la campagne de</div>
+        <a class="fw-bold" href="{{ c.get_absolute_url }}">{{ c.nom }}</a>
+        <div class="mt-1">{% badge_validation c %}</div>
+      </div>
+    </div>
+    {% endfor %}
+
+    <div class="card">
+      <div class="card-header">Calendrier</div>
+      <div class="card-body">{% include "elections/_calendrier.html" %}</div>
+    </div>
+    {% if election.description %}
+    <div class="card mt-3"><div class="card-body small">{{ election.description|linebreaksbr }}</div></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

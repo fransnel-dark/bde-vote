@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% load static %}
+{% block titre %}Procès-verbal — {{ election.titre }}{% endblock %}
+{% block contenu %}
+<div class="mx-auto" style="max-width: 800px;">
+  <div class="d-flex justify-content-between align-items-center mb-3 no-print">
+    <a class="small" href="{% url 'resultats:resultats' election.pk %}"><i class="bi bi-arrow-left me-1"></i>Résultats</a>
+    <button class="btn btn-primary" type="button" onclick="window.print()"><i class="bi bi-printer me-1"></i>Imprimer / PDF</button>
+  </div>
+  <div class="card">
+    <div class="card-body p-4 p-md-5">
+      <div class="pv-entete">
+        <img class="pv-logo" src="{% static etablissement.logo %}" alt="{{ etablissement.nom }}" width="320" height="91">
+        <div class="pv-etablissement">
+          <div class="fw-semibold">{{ etablissement.nom }}</div>
+          {% if etablissement.adresse %}<div>{{ etablissement.adresse }}</div>{% endif %}
+          {% if etablissement.email %}<div>{{ etablissement.email }}</div>{% endif %}
+        </div>
+      </div>
+      <div class="text-center mb-4">
+        <div class="surtitre">Bureau des Étudiants — {{ election.annee_universitaire }}</div>
+        <h1 class="h3 fw-bold mt-1">Procès-verbal des opérations de vote</h1>
+        <div>{{ election.titre }}</div>
+      </div>
+      <p>Le scrutin s'est tenu par voie électronique du <strong>{{ election.debut_vote|date:"l j F Y à H:i" }}</strong> au <strong>{{ election.fin_vote|date:"l j F Y à H:i" }}</strong>.
+        {% if election.ouvert_le %}Le vote a été ouvert le {{ election.ouvert_le|date:"j F Y à H:i" }}{% endif %}{% if election.clos_le %} et clôturé le {{ election.clos_le|date:"j F Y à H:i" }}{% endif %}.</p>
+
+      <table class="table table-bordered mb-4">
+        <tbody>
+          <tr><th class="w-50">Électeurs inscrits</th><td class="text-end nombre">{{ r.inscrits }}</td></tr>
+          <tr><th>Votants (émargements)</th><td class="text-end nombre">{{ r.votants }}</td></tr>
+          <tr><th>Bulletins dans l'urne</th><td class="text-end nombre">{{ r.bulletins }}</td></tr>
+          <tr><th>Bulletins blancs</th><td class="text-end nombre">{{ r.blancs }}</td></tr>
+          <tr><th>Suffrages exprimés</th><td class="text-end nombre">{{ r.exprimes }}</td></tr>
+          <tr><th>Taux de participation</th><td class="text-end nombre">{{ r.participation }} %</td></tr>
+        </tbody>
+      </table>
+
+      <h2 class="h6 fw-bold">Suffrages obtenus</h2>
+      <table class="table table-bordered">
+        <thead><tr><th>Rang</th><th>Liste</th><th class="text-end">Voix</th><th class="text-end">% des exprimés</th></tr></thead>
+        <tbody>
+          {% for l in r.lignes %}
+          <tr><td class="nombre">{{ l.rang }}</td><td>{{ l.candidature.nom }}</td><td class="text-end nombre">{{ l.voix }}</td><td class="text-end nombre">{{ l.pourcentage_exprimes }} %</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <p class="mt-4">
+        {% if r.egalite %}<strong>Égalité</strong> entre {% for l in r.gagnantes %}{{ l.candidature.nom }}{% if not forloop.last %} et {% endif %}{% endfor %}.
+        {% elif r.gagnantes %}La liste <strong>{{ r.gagnantes.0.candidature.nom }}</strong> est déclarée élue avec {{ r.gagnantes.0.voix }} voix.
+        {% else %}Aucune liste n'a obtenu de suffrage.{% endif %}
+      </p>
+      <p class="small text-body-secondary">Contrôle d'intégrité : {{ r.bulletins }} bulletin{{ r.bulletins|pluralize }} pour {{ r.votants }} émargement{{ r.votants|pluralize }} — {% if r.coherent %}concordance vérifiée{% else %}<strong class="text-danger">écart constaté</strong>{% endif %}.</p>
+
+      <div class="row mt-5 pt-4">
+        <div class="col-6 text-center small">Le président du bureau de vote<div style="height: 4rem"></div>Signature</div>
+        <div class="col-6 text-center small">Un assesseur<div style="height: 4rem"></div>Signature</div>
+      </div>
+      <p class="small text-body-secondary text-end mt-4 mb-0">Édité le {{ edite_le|date:"j F Y à H:i" }} par {{ user.get_full_name|default:user.matricule }}</p>
+    </div>
+  </div>
+</div>
+{% endblock %}

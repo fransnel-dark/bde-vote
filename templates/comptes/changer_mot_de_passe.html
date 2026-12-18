@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block titre %}Mot de passe{% endblock %}
+{% block contenu %}
+<div class="connexion-carte">
+  <h1 class="h4 fw-bold mb-3">Changer de mot de passe</h1>
+  {% if user.mot_de_passe_provisoire %}
+  <div class="alert alert-warning">
+    <i class="bi bi-key me-1"></i>Votre mot de passe est provisoire : choisissez votre propre mot de passe pour continuer.
+  </div>
+  {% endif %}
+  <div class="card">
+    <div class="card-body p-4">
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {{ form }}
+        <button type="submit" class="btn btn-primary w-100">Enregistrer le nouveau mot de passe</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,12 @@
+<ul class="calendrier">
+  <li>
+    <span class="pastille"><i class="bi bi-megaphone"></i></span>
+    <div><div class="fw-semibold">Campagne</div>
+      <div class="small text-body-secondary">du {{ election.debut_campagne|date:"l j F Y à H:i" }}<br>au {{ election.fin_campagne|date:"l j F Y à H:i" }}</div></div>
+  </li>
+  <li>
+    <span class="pastille"><i class="bi bi-box-arrow-in-down"></i></span>
+    <div><div class="fw-semibold">Scrutin</div>
+      <div class="small text-body-secondary">du {{ election.debut_vote|date:"l j F Y à H:i" }}<br>au {{ election.fin_vote|date:"l j F Y à H:i" }}</div></div>
+  </li>
+</ul>

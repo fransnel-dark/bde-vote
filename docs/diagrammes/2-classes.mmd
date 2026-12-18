@@ -1,0 +1,61 @@
+%% Diagramme de classes : les modèles Django de BDE-Vote
+%% StatutValidation (fiche et programme) : brouillon, soumis, à corriger, validé, rejeté
+classDiagram
+    direction LR
+    class Utilisateur {
+        +matricule : str «unique»
+        +first_name, last_name : str
+        +email : str
+        +filiere : str
+        +role : admin | directeur | etudiant
+        +mot_de_passe_provisoire : bool
+    }
+    class Election {
+        +titre : str
+        +annee_universitaire : str
+        +debut_campagne, fin_campagne : datetime
+        +debut_vote, fin_vote : datetime
+        +statut : preparation | ouvert | clos | publie
+        +ouvert_le, clos_le, publie_le : datetime
+    }
+    class InscriptionElectorale {
+        +a_vote : bool
+        +inscrit_le : datetime
+        unique : election + electeur
+    }
+    class Candidature {
+        +nom : str
+        +slogan : str
+        +logo : image
+        +statut : StatutValidation
+        +commentaire_admin : str
+    }
+    class MembreListe {
+        +prenom, nom : str
+        +poste : str
+        +filiere : str
+    }
+    class Programme {
+        +resume : str
+        +document : PDF privé
+        +statut : StatutValidation
+        +commentaire_admin : str
+    }
+    class AxeProgramme {
+        +titre : str
+        +description : str
+    }
+    class Bulletin {
+        +id : UUID aléatoire
+        aucune date, aucun lien vers l'électeur
+    }
+
+    Utilisateur "1" -- "0..*" InscriptionElectorale : électeur
+    Election "1" *-- "0..*" InscriptionElectorale : liste électorale
+    Election "1" *-- "0..*" Candidature : listes candidates
+    Utilisateur "1" -- "0..*" Candidature : directeur
+    Candidature "1" *-- "1..*" MembreListe : membres
+    Candidature "1" *-- "1" Programme
+    Programme "1" *-- "0..*" AxeProgramme : axes
+    Election "1" *-- "0..*" Bulletin : urne
+    Candidature "0..1" -- "0..*" Bulletin : choix, vide = blanc

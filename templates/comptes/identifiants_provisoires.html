@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block titre %}Identifiants provisoires{% endblock %}
+{% block contenu %}
+<div class="mx-auto" style="max-width: 560px;">
+  <div class="card border-warning">
+    <div class="card-body p-4">
+      <h1 class="h4 fw-bold"><i class="bi bi-key me-2"></i>Identifiants à transmettre</h1>
+      <p class="text-body-secondary">Notez ce mot de passe maintenant : <strong>il ne sera plus affiché</strong>. L'utilisateur devra le changer à sa première connexion.</p>
+      <dl class="row mb-0">
+        <dt class="col-sm-4">Nom</dt><dd class="col-sm-8">{{ identifiants.nom|default:"—" }}</dd>
+        <dt class="col-sm-4">Rôle</dt><dd class="col-sm-8">{{ identifiants.role }}</dd>
+        <dt class="col-sm-4">Matricule</dt><dd class="col-sm-8"><code class="fs-6">{{ identifiants.matricule }}</code></dd>
+        <dt class="col-sm-4">Mot de passe</dt>
+        <dd class="col-sm-8"><span class="mot-de-passe-provisoire user-select-all">{{ identifiants.mot_de_passe }}</span></dd>
+      </dl>
+    </div>
+  </div>
+  <div class="mt-3 d-flex gap-2">
+    {% if retour %}<a class="btn btn-primary" href="{{ retour }}">J'ai noté le mot de passe, continuer</a>{% endif %}
+    <button type="button" class="btn btn-outline-secondary" onclick="window.print()"><i class="bi bi-printer me-1"></i>Imprimer</button>
+  </div>
+</div>
+{% endblock %}

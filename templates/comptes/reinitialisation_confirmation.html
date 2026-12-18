@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block titre %}Nouveau mot de passe{% endblock %}
+{% block contenu %}
+<div class="connexion-carte">
+  {% if validlink %}
+  <h1 class="h4 fw-bold mb-3">Choisissez un nouveau mot de passe</h1>
+  <div class="card">
+    <div class="card-body p-4">
+      <form method="post" novalidate>
+        {% csrf_token %}
+        {{ form }}
+        <button type="submit" class="btn btn-primary w-100">Enregistrer</button>
+      </form>
+    </div>
+  </div>
+  {% else %}
+  <div class="alert alert-danger">Ce lien n'est plus valide (déjà utilisé ou expiré). Faites une nouvelle demande.</div>
+  <a class="btn btn-outline-primary" href="{% url 'comptes:reinitialisation' %}">Nouvelle demande</a>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,19 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+db.sqlite3
+media/
+media_prive/
+staticfiles/
+
+# Configuration locale de Claude Code (propre à chaque poste)
+.claude/
+
+# Fichiers de configuration contenant des secrets (seul .env.example est partagé)
+.env.*
+!.env.example
+!.env.supabase.example
+
+# Énoncé fourni par l'école : reste en local
+BDE-Vote_dossier_simplifie.pdf

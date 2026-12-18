@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block titre %}Programme — {{ candidature.nom }}{% endblock %}
+{% block contenu %}
+<div class="mx-auto" style="max-width: 900px;">
+  <nav aria-label="Fil d'Ariane" class="small mb-2"><a href="{{ candidature.get_absolute_url }}"><i class="bi bi-arrow-left me-1"></i>{{ candidature.nom }}</a></nav>
+  <div class="entete-page">
+    <h1>Programme de la liste</h1>
+    <p class="text-body-secondary mb-0">Il ne sera visible des étudiants qu'après validation par l'administration, et ne pourra plus être modifié une fois le vote ouvert.</p>
+  </div>
+
+  {% if programme.statut == "a_corriger" and programme.commentaire_admin %}
+  <div class="alert alert-warning"><strong><i class="bi bi-exclamation-triangle me-1"></i>Corrections demandées :</strong> {{ programme.commentaire_admin|linebreaksbr }}</div>
+  {% endif %}
+
+  <form method="post" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+    <div class="card mb-4">
+      <div class="card-header">Présentation</div>
+      <div class="card-body">
+        {% if form.non_field_errors %}<div class="alert alert-danger">{% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+        {{ form.resume.as_field_group }}
+        {% if programme.document %}<p class="small mb-1"><i class="bi bi-file-earmark-pdf me-1"></i>Document actuel : <a href="{% url 'campagnes:programme_pdf' candidature.pk %}" target="_blank" rel="noopener">ouvrir le PDF</a></p>{% endif %}
+        {{ form.document.as_field_group }}
+      </div>
+    </div>
+
+    <div class="card mb-4" data-formset="axes">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Axes du programme</span>
+        <button class="btn btn-sm btn-outline-primary" type="button" data-formset-ajouter><i class="bi bi-plus-lg me-1"></i>Ajouter un axe</button>
+      </div>
+      <div class="card-body">
+        {{ formset.management_form }}
+        {% if formset.non_form_errors %}<div class="alert alert-danger">{% for e in formset.non_form_errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+        <div data-formset-lignes>
+          {% for f in formset %}{% include "campagnes/_ligne_axe.html" with f=f %}{% endfor %}
+        </div>
+        {% if not formset.forms %}<p class="small text-body-secondary mb-0" data-vide>Ajoutez les grands axes de votre projet (vie étudiante, événements, partenariats…).</p>{% endif %}
+        <template data-formset-modele>{% include "campagnes/_ligne_axe.html" with f=formset.empty_form %}</template>
+      </div>
+    </div>
+
+    <div class="d-flex justify-content-end gap-2">
+      <a class="btn btn-link" href="{{ candidature.get_absolute_url }}">Annuler</a>
+      <button class="btn btn-primary" type="submit"><i class="bi bi-save me-1"></i>Enregistrer le programme</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

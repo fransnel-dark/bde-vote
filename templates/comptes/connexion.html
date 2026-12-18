@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% load static %}
+{% block titre %}Connexion{% endblock %}
+{% block classe_main %}{% endblock %}
+{% block messages %}{% endblock %}
+{% block avant_conteneur %}
+<section class="connexion-ecran">
+  <div class="container">
+    <div class="row g-0 connexion-cadre">
+      <div class="col-lg-6 connexion-heros" style="--photo: url('{% static 'img/photos/connexion.webp' %}')">
+        <div class="connexion-heros-contenu">
+          <p class="heros-surtitre">Plateforme officielle · Bureau des Étudiants</p>
+          <h1 class="heros-titre">L'élection du <span class="accent">Bureau des Étudiants</span>, en ligne et en toute confiance.</h1>
+          <p class="heros-code" aria-hidden="true"><span class="heros-code-texte" data-machine="Votez pour votre futur BDE !|Une voix par étudiant.|Résultats publiés à la clôture.">Votez pour votre futur BDE !</span><span class="heros-curseur"></span></p>
+          <ul class="heros-points">
+            <li><i class="bi bi-shield-lock" aria-hidden="true"></i><span><strong>Vote secret</strong> — votre choix n'est jamais relié à votre identité.</span></li>
+            <li><i class="bi bi-person-check" aria-hidden="true"></i><span><strong>Une voix par étudiant</strong> inscrit, impossible de voter deux fois.</span></li>
+            <li><i class="bi bi-bar-chart-line" aria-hidden="true"></i><span><strong>Résultats transparents</strong>, publiés seulement après la clôture.</span></li>
+          </ul>
+        </div>
+      </div>
+      <div class="col-lg-6 connexion-formulaire">
+        <div class="connexion-carte">
+          {% include "_messages.html" %}
+          <p class="surtitre mb-1">{{ etablissement.sigle }} · BDE-Vote</p>
+          <h2 class="h3 fw-bold mb-1">Se <span class="accent">connecter</span></h2>
+          <p class="text-body-secondary mb-4">Utilisez votre matricule pour consulter les listes candidates et voter.</p>
+          <form method="post" novalidate>
+            {% csrf_token %}
+            {{ form }}
+            <input type="hidden" name="next" value="{{ next }}">
+            <button type="submit" class="btn btn-primary btn-lg w-100">Se connecter <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i></button>
+          </form>
+          <p class="mt-3 mb-4 small text-center">
+            <a href="{% url 'comptes:reinitialisation' %}">Mot de passe oublié ?</a>
+          </p>
+          <div class="connexion-aide small">
+            <i class="bi bi-info-circle me-1" aria-hidden="true"></i>
+            Vos identifiants vous sont remis par l'administration. À la première connexion, vous choisirez votre propre mot de passe.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

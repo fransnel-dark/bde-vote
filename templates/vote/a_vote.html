@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% load static %}
+{% block titre %}A voté{% endblock %}
+{% block contenu %}
+<div class="mx-auto text-center" style="max-width: 560px;">
+  <img class="a-vote-photo mb-3" src="{% static 'img/photos/appel.webp' %}" width="1100" height="825" alt="">
+  <i class="bi bi-check2-circle text-success d-block" style="font-size: 3.5rem;"></i>
+  <h1 class="h2 fw-bold mt-2">A voté !</h1>
+  <p class="text-body-secondary">Votre bulletin a bien été déposé dans l'urne pour « {{ election.titre }} ». Merci de votre participation.</p>
+  <p class="small text-body-secondary">Les résultats seront consultables après la clôture du vote et leur publication par l'administration.</p>
+  <a class="btn btn-primary mt-2" href="{% url 'accueil' %}">Retour à l'accueil</a>
+</div>
+{% endblock %}

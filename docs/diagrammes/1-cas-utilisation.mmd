@@ -1,0 +1,41 @@
+%% Diagramme de cas d'utilisation de BDE-Vote (les 3 acteurs du dossier).
+%% Tous les acteurs se connectent par matricule ; le directeur de campagne vote aussi comme étudiant.
+%% Mise en page : l'administrateur à gauche, le directeur et l'étudiant à droite.
+flowchart LR
+    ADMIN["👤 Administrateur"]
+    DIR["👤 Directeur de campagne"]
+    ETU["👤 Étudiant"]
+
+    subgraph SYS["Système BDE-Vote · connexion par matricule"]
+        direction LR
+        subgraph GA["Organisation du scrutin"]
+            direction TB
+            UC1(["Créer une élection et fixer son calendrier"])
+            UC2(["Importer les électeurs (CSV, Excel)"])
+            UC3(["Enregistrer une liste et créer le compte du directeur"])
+            UC4(["Valider ou faire corriger fiches et programmes"])
+            UC5(["Ouvrir puis clôturer le vote"])
+            UC6(["Suivre la participation"])
+            UC7(["Publier et exporter les résultats"])
+        end
+        subgraph GD[" "]
+            direction TB
+            subgraph GC["Campagne"]
+                direction TB
+                UC8(["Compléter la fiche de la liste"])
+                UC9(["Rédiger et soumettre le programme"])
+                UC10(["Corriger à la demande de l'administration"])
+            end
+            subgraph GV["Vote"]
+                direction TB
+                UC11(["Consulter les listes et les programmes"])
+                UC12(["Voter ou voter blanc"])
+                UC13(["Consulter les résultats publiés"])
+            end
+        end
+    end
+
+    ADMIN --- UC1 & UC2 & UC3 & UC4 & UC5 & UC6 & UC7
+    GA ~~~ GD
+    UC8 & UC9 & UC10 --- DIR
+    UC11 & UC12 & UC13 --- ETU

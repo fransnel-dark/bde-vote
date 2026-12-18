@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load bde_ui %}
+{% block titre %}Confirmer mon vote{% endblock %}
+{% block contenu %}
+<div class="mx-auto text-center" style="max-width: 560px;">
+  <div class="surtitre">{{ election }}</div>
+  <h1 class="h3 fw-bold mb-4">Confirmez votre vote</h1>
+  <div class="card mb-4">
+    <div class="card-body p-4">
+      <div class="text-body-secondary mb-3">Vous allez voter pour :</div>
+      {% if candidature %}
+        {% if candidature.logo %}<img class="logo-liste grand mb-3" src="{{ candidature.logo.url }}" alt="">{% else %}<span class="logo-liste grand mb-3" aria-hidden="true">{{ candidature.nom|initiales }}</span>{% endif %}
+        <div class="h4 fw-bold mb-0">{{ candidature.nom }}</div>
+        {% if candidature.slogan %}<div class="text-body-secondary fst-italic">« {{ candidature.slogan }} »</div>{% endif %}
+      {% else %}
+        <span class="logo-liste grand mb-3" aria-hidden="true"><i class="bi bi-dash-lg"></i></span>
+        <div class="h4 fw-bold mb-0">Vote blanc</div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="alert alert-warning text-start small"><i class="bi bi-exclamation-triangle me-1"></i>Une fois confirmé, votre vote est <strong>définitif</strong> : vous ne pourrez ni le modifier ni voter à nouveau.</div>
+  <form method="post" action="{% url 'vote:confirmer' election.pk %}">
+    {% csrf_token %}
+    <input type="hidden" name="choix" value="{{ choix }}">
+    <div class="d-flex flex-column flex-sm-row justify-content-center gap-2">
+      <a class="btn btn-outline-secondary btn-lg" href="{% url 'vote:bulletin' election.pk %}"><i class="bi bi-arrow-left me-1"></i>Modifier mon choix</a>
+      <button class="btn btn-primary btn-lg" type="submit"><i class="bi bi-check2-circle me-1"></i>Confirmer mon vote</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

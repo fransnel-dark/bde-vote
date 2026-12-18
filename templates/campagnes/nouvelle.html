@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block titre %}Enregistrer une liste{% endblock %}
+{% block contenu %}
+<div class="mx-auto" style="max-width: 720px;">
+  <nav aria-label="Fil d'Ariane" class="small mb-2"><a href="{% url 'elections:gestion' election.pk %}"><i class="bi bi-arrow-left me-1"></i>{{ election }}</a></nav>
+  <div class="entete-page">
+    <h1>Enregistrer une liste candidate</h1>
+    <p class="text-body-secondary mb-0">Le Directeur de campagne recevra un compte pour compléter la fiche de la liste et rédiger son programme.</p>
+  </div>
+  <form method="post" class="card" novalidate>
+    <div class="card-body p-4">
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="alert alert-danger">{% for e in form.non_field_errors %}<div>{{ e }}</div>{% endfor %}</div>{% endif %}
+      {{ form.nom.as_field_group }}
+      <h2 class="h6 fw-bold mt-4 mb-3"><i class="bi bi-person-badge me-1"></i>Directeur de campagne</h2>
+      {{ form.directeur_matricule.as_field_group }}
+      <div class="row">
+        <div class="col-md-6">{{ form.directeur_nom.as_field_group }}</div>
+        <div class="col-md-6">{{ form.directeur_prenom.as_field_group }}</div>
+      </div>
+      {{ form.directeur_email.as_field_group }}
+    </div>
+    <div class="card-footer bg-transparent d-flex justify-content-end gap-2">
+      <a class="btn btn-link" href="{% url 'elections:gestion' election.pk %}">Annuler</a>
+      <button class="btn btn-primary" type="submit">Enregistrer la liste</button>
+    </div>
+  </form>
+</div>
+{% endblock %}

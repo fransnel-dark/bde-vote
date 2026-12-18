@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% load bde_ui %}
+{% block titre %}Participation — {{ election.titre }}{% endblock %}
+{% block entete %}{% if election.statut == "ouvert" %}<meta http-equiv="refresh" content="30">{% endif %}{% endblock %}
+{% block contenu %}
+<nav aria-label="Fil d'Ariane" class="small mb-2"><a href="{% url 'elections:gestion' election.pk %}"><i class="bi bi-arrow-left me-1"></i>{{ election }}</a></nav>
+<div class="entete-page d-flex flex-wrap justify-content-between align-items-end gap-2">
+  <div>
+    <h1>Suivi de la participation</h1>
+    <p class="text-body-secondary mb-0">{% badge_election election %} <span class="ms-1">{{ election.phase }}</span></p>
+  </div>
+  <div class="small text-body-secondary">
+    Mis à jour à {{ maintenant|time:"H:i:s" }}{% if election.statut == "ouvert" %} · actualisation automatique toutes les 30 s{% endif %}
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3"><div class="tuile"><div class="tuile-libelle">Inscrits</div><div class="tuile-valeur">{{ nb_inscrits }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="tuile"><div class="tuile-libelle">Votants</div><div class="tuile-valeur">{{ nb_votants }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="tuile"><div class="tuile-libelle">Abstentions</div><div class="tuile-valeur">{{ nb_abstentions }}</div></div></div>
+  <div class="col-6 col-md-3"><div class="tuile"><div class="tuile-libelle">Participation</div><div class="tuile-valeur">{{ taux }} %</div></div></div>
+</div>
+
+<div class="card">
+  <div class="card-header">Participation par filière <span class="fw-normal text-body-secondary small">— part des inscrits ayant voté</span></div>
+  <div class="card-body">
+    {% if lignes %}
+    <ul class="barres">
+      {% for l in lignes %}
+      <li title="{{ l.filiere }} : {{ l.votants }} votant{{ l.votants|pluralize }} sur {{ l.inscrits }} inscrit{{ l.inscrits|pluralize }} ({{ l.taux }} %)">
+        <span class="barre-libelle">{{ l.filiere }}</span>
+        <span class="barre-piste">
+          <span class="barre" style="width: {{ l.taux|largeur:100 }}%"></span>
+          <span class="barre-valeur">{{ l.taux }} % <small>({{ l.votants }}/{{ l.inscrits }})</small></span>
+        </span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="text-body-secondary mb-0">Aucun électeur inscrit.</p>
+    {% endif %}
+  </div>
+</div>
+<p class="small text-body-secondary mt-3"><i class="bi bi-shield-lock me-1"></i>Ce suivi indique seulement qui a voté (émargement), jamais pour qui : aucun résultat n'est calculé avant la clôture.</p>
+{% endblock %}

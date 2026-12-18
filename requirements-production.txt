@@ -1,0 +1,4 @@
+# Dépendances supplémentaires pour la mise en ligne (Render) : pip install -r requirements-production.txt
+-r requirements.txt
+gunicorn>=23
+django-storages[s3]>=1.14

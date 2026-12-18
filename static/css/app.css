@@ -1,0 +1,328 @@
+/* BDE-Vote — thème aux couleurs du Dakar Institute of Technology, par-dessus Bootstrap 5.
+   Couleurs relevées sur dit.sn : pétrole #004955 (fond du logo), sarcelle #008080 (accents),
+   textes #333 / #666, police Open Sans. */
+:root {
+  --dit-petrole: #004955;
+  --dit-petrole-fonce: #00343d;
+  --dit-sarcelle: #008080;
+  --dit-sarcelle-clair: #e3f1f1;
+  --dit-sarcelle-vif: #5fd3c6;   /* accent sur fond pétrole uniquement */
+
+  --bde-marine: var(--dit-petrole);
+  --bde-marine-fonce: var(--dit-petrole-fonce);
+  --bde-marine-clair: var(--dit-sarcelle-clair);
+  --bde-surface: #ffffff;
+  --bde-plan: #f4f7f7;
+  --bde-encre: #333333;
+  --bde-encre-2: #666666;
+  --bde-trait: #e2e8e9;
+  --bde-serie: var(--dit-sarcelle);  /* barres (série unique) */
+  --bde-neutre: #a3a3a3;             /* votes blancs */
+
+  --bs-font-sans-serif: "Open Sans", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  --bs-primary: var(--dit-petrole);
+  --bs-primary-rgb: 0, 73, 85;
+  --bs-link-color: var(--dit-sarcelle);
+  --bs-link-color-rgb: 0, 128, 128;
+  --bs-link-hover-color: var(--dit-petrole);
+  --bs-link-hover-color-rgb: 0, 73, 85;
+  --bs-body-color: var(--bde-encre);
+  --bs-border-radius: .5rem;
+  --bs-border-color: var(--bde-trait);
+}
+
+/* Fond de page gris clair ; cartes et champs restent blancs (--bs-body-bg inchangé). */
+body { background-color: var(--bde-plan); -webkit-font-smoothing: antialiased; }
+h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 { color: var(--bde-encre); }
+.accent { color: var(--dit-sarcelle); }
+
+.btn { font-weight: 500; --bs-btn-border-radius: .25rem; }
+.btn-lg { --bs-btn-border-radius: .3rem; }
+.btn-primary {
+  --bs-btn-bg: var(--dit-petrole);
+  --bs-btn-border-color: var(--dit-petrole);
+  --bs-btn-hover-bg: var(--dit-petrole-fonce);
+  --bs-btn-hover-border-color: var(--dit-petrole-fonce);
+  --bs-btn-active-bg: var(--dit-petrole-fonce);
+  --bs-btn-active-border-color: var(--dit-petrole-fonce);
+  --bs-btn-disabled-bg: var(--dit-petrole);
+  --bs-btn-disabled-border-color: var(--dit-petrole);
+}
+.btn-outline-primary {
+  --bs-btn-color: var(--dit-petrole);
+  --bs-btn-border-color: var(--dit-petrole);
+  --bs-btn-hover-bg: var(--dit-petrole);
+  --bs-btn-hover-border-color: var(--dit-petrole);
+  --bs-btn-active-bg: var(--dit-petrole-fonce);
+  --bs-btn-active-border-color: var(--dit-petrole-fonce);
+}
+.text-bg-primary { background-color: var(--dit-petrole) !important; }
+/* « Info » passe du cyan Bootstrap à une sarcelle douce, cohérente avec la charte DIT */
+.text-bg-info { background-color: var(--dit-sarcelle-clair) !important; color: var(--dit-petrole) !important; }
+.border-info { border-color: #8cc9c9 !important; }
+.border-primary { border-color: var(--dit-petrole) !important; }
+.alert-info { --bs-alert-bg: var(--dit-sarcelle-clair); --bs-alert-border-color: #b5dcdc; --bs-alert-color: var(--dit-petrole); --bs-alert-link-color: var(--dit-petrole); }
+.form-control:focus, .form-select:focus, .form-check-input:focus {
+  border-color: var(--dit-sarcelle);
+  box-shadow: 0 0 0 .2rem rgba(0, 128, 128, .2);
+}
+/* Bordures des champs assez contrastées pour rester visibles (≥ 3:1 sur blanc) */
+.form-control, .form-select, .form-check-input { border-color: #858f9e; }
+.form-control.is-invalid, .form-select.is-invalid, .form-check-input.is-invalid { border-color: var(--bs-form-invalid-border-color); }
+.form-check-input:checked { background-color: var(--dit-petrole); border-color: var(--dit-petrole); }
+
+/* En-tête blanc comme sur dit.sn, logo de l'école + nom de l'application.
+   Il reste blanc et fixe en haut ; le pied de page, lui, est pétrole : pas de bande répétée. */
+.barre-nav { position: sticky; top: 0; z-index: 1030; background: rgba(255, 255, 255, .97); backdrop-filter: blur(6px); box-shadow: 0 1px 0 var(--bde-trait), 0 2px 10px rgba(0, 52, 61, .05); padding: .55rem 0; }
+.lien-discret { color: var(--bde-encre); font-weight: 500; text-decoration: none; }
+.lien-discret:hover, .lien-discret:focus { color: var(--dit-sarcelle); }
+.marque { display: flex; align-items: center; gap: .85rem; margin-right: 0; }
+.marque-logo { height: 42px; width: auto; display: block; border-radius: 3px; }
+.marque-separateur { width: 1px; align-self: stretch; background: var(--bde-trait); margin: .2rem 0; }
+.marque-texte { display: flex; flex-direction: column; line-height: 1.1; }
+.marque-nom { font-weight: 700; font-size: 1.15rem; color: var(--dit-petrole); letter-spacing: .01em; }
+.marque-sous-titre { font-size: .72rem; color: var(--bde-encre-2); font-weight: 500; }
+.barre-nav .nav-link { color: var(--bde-encre); font-weight: 500; border-bottom: 2px solid transparent; }
+.barre-nav .nav-link:hover, .barre-nav .nav-link:focus { color: var(--dit-sarcelle); }
+.barre-nav .nav-link.active { color: var(--dit-petrole); border-bottom-color: var(--dit-sarcelle); }
+.avatar { width: 30px; height: 30px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--dit-petrole); color: #fff; font-weight: 600; font-size: .85rem; }
+.badge-role { background: var(--dit-sarcelle-clair); color: var(--dit-petrole); font-weight: 600; }
+@media (max-width: 575.98px) {
+  .marque { gap: .55rem; }
+  .marque-nom { font-size: 1.05rem; }
+  .marque-logo { height: 31px; }
+  .marque-sous-titre { display: none; }
+  .bouton-connexion { --bs-btn-padding-x: .65rem; --bs-btn-padding-y: .3rem; --bs-btn-font-size: .875rem; }
+}
+
+/* Pied de page pétrole : le fond est celui du logo DIT, qui s'y fond sans cadre. */
+.pied { background: var(--dit-petrole); color: rgba(255, 255, 255, .78); font-size: .9rem; }
+.pied-haut { padding-top: 3rem; padding-bottom: 2.5rem; }
+.pied a { color: #fff; text-decoration: none; }
+.pied a:hover, .pied a:focus { color: var(--dit-sarcelle-vif); text-decoration: underline; }
+.pied-logo { height: 52px; width: auto; display: block; }
+.pied-texte { max-width: 22rem; }
+.pied-titre { font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; font-weight: 700; color: var(--dit-sarcelle-vif); margin-bottom: .9rem; }
+.pied-liens { list-style: none; padding: 0; margin: 0; display: grid; gap: .55rem; }
+.pied-garanties li, .pied-contact li { display: flex; gap: .6rem; align-items: flex-start; }
+.pied-garanties i, .pied-contact i { color: var(--dit-sarcelle-vif); flex-shrink: 0; margin-top: .1rem; }
+.pied-bas { background: var(--dit-petrole-fonce); color: rgba(255, 255, 255, .6); font-size: .8rem; padding: .85rem 0; }
+.slogan-code { font-family: "Source Code Pro", ui-monospace, Consolas, monospace; font-weight: 600; color: var(--dit-petrole); }
+.pied .slogan-code { color: var(--dit-sarcelle-vif); }
+
+/* Cartes et en-têtes de page */
+.card { border-color: var(--bde-trait); box-shadow: 0 1px 2px rgba(16, 24, 40, .04); }
+.card-header { background: var(--bde-surface); font-weight: 600; }
+.entete-page { margin-bottom: 1.5rem; }
+.entete-page h1 { font-size: 1.6rem; font-weight: 700; margin-bottom: .25rem; }
+.surtitre { text-transform: uppercase; letter-spacing: .06em; font-size: .75rem; font-weight: 600; color: var(--bde-encre-2); }
+
+/* Bandeau d'accueil étudiant, même trame que l'écran de connexion */
+.bandeau-dit {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 1rem;
+  color: rgba(255, 255, 255, .88); border-radius: 1rem; padding: 2.25rem 2rem; margin-bottom: 1.75rem; min-height: 190px;
+  background-color: var(--dit-petrole);
+  background-image:
+    linear-gradient(90deg, rgba(0, 52, 61, .96) 0%, rgba(0, 73, 85, .88) 45%, rgba(0, 73, 85, .25) 100%),
+    var(--photo, none);
+  background-size: cover; background-position: var(--photo-position, center);
+  box-shadow: 0 10px 30px rgba(0, 52, 61, .12);
+}
+.bandeau-dit h1 { color: #fff; font-size: 1.75rem; font-weight: 700; margin-bottom: .35rem; }
+.bandeau-dit h1 .accent { color: var(--dit-sarcelle-vif); }
+.bandeau-surtitre { text-transform: uppercase; letter-spacing: .06em; font-size: .75rem; font-weight: 600; color: rgba(255, 255, 255, .7); margin-bottom: .25rem; }
+.bandeau-code { font-family: "Source Code Pro", ui-monospace, Consolas, monospace; font-weight: 600; color: var(--dit-sarcelle-vif); }
+@media (max-width: 575.98px) { .bandeau-dit { padding: 1.25rem; } .bandeau-dit h1 { font-size: 1.4rem; } }
+
+/* Tuiles de chiffres clés */
+.tuile { background: var(--bde-surface); border: 1px solid var(--bde-trait); border-radius: .75rem; padding: 1rem 1.1rem; height: 100%; }
+.tuile-libelle { color: var(--bde-encre-2); font-size: .85rem; margin-bottom: .15rem; }
+.tuile-valeur { font-size: 1.75rem; font-weight: 600; line-height: 1.15; color: var(--bde-encre); }
+.tuile-detail { color: var(--bde-encre-2); font-size: .8rem; }
+
+/* Logos des listes */
+.logo-liste {
+  width: 56px; height: 56px; border-radius: .75rem; object-fit: cover; flex-shrink: 0;
+  background: var(--bde-marine-clair); color: var(--bde-marine);
+  display: inline-grid; place-items: center; font-weight: 700; font-size: 1.1rem;
+  border: 1px solid var(--bde-trait);
+}
+.logo-liste.grand { width: 96px; height: 96px; font-size: 1.8rem; border-radius: 1rem; }
+.logo-liste.petit { width: 36px; height: 36px; font-size: .8rem; border-radius: .5rem; }
+
+/* Bulletin de vote : cartes à cocher */
+.choix-vote { position: relative; }
+.choix-vote input[type="radio"] { position: absolute; opacity: 0; pointer-events: none; }
+.choix-vote label {
+  display: flex; align-items: center; gap: 1rem; cursor: pointer;
+  background: var(--bde-surface); border: 2px solid var(--bde-trait); border-radius: .9rem;
+  padding: 1rem 1.1rem; transition: border-color .15s, box-shadow .15s, background-color .15s;
+  min-height: 84px;
+}
+.choix-vote label:hover { border-color: #7fbcbc; }
+.choix-vote input:focus-visible + label { box-shadow: 0 0 0 .25rem rgba(0, 128, 128, .3); }
+.choix-vote input:checked + label { border-color: var(--bde-marine); background: var(--bde-marine-clair); }
+.choix-vote .coche { margin-left: auto; font-size: 1.5rem; color: var(--bde-trait); }
+.choix-vote input:checked + label .coche { color: var(--bde-marine); }
+.choix-vote.blanc label { border-style: dashed; }
+
+/* Barres horizontales (résultats, participation) — série unique */
+.barres { list-style: none; padding: 0; margin: 0; }
+.barres li { display: grid; grid-template-columns: minmax(7rem, 14rem) 1fr; gap: .25rem 1rem; align-items: center; padding: .45rem 0; }
+.barre-libelle { font-weight: 500; overflow-wrap: anywhere; }
+.barre-piste { display: flex; align-items: center; gap: .5rem; border-left: 1px solid #c3cfd1; min-height: 24px; }
+.barre {
+  height: 14px; min-width: 2px; background: var(--bde-serie);
+  border-radius: 0 4px 4px 0; /* extrémité arrondie, base carrée */
+}
+.barre.neutre { background: var(--bde-neutre); }
+.barre-valeur { color: var(--bde-encre); font-size: .9rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.barre-valeur small { color: var(--bde-encre-2); }
+@media (max-width: 575.98px) {
+  .barres li { grid-template-columns: 1fr; }
+}
+
+.nombre { font-variant-numeric: tabular-nums; }
+.table > :not(caption) > * > * { padding: .6rem .75rem; }
+.table thead th { color: var(--bde-encre-2); font-weight: 600; font-size: .85rem; border-bottom-width: 1px; }
+
+/* Étapes du calendrier */
+.calendrier { list-style: none; padding: 0; margin: 0; }
+.calendrier li { display: flex; gap: .75rem; padding: .5rem 0; }
+.calendrier .pastille { width: 2rem; height: 2rem; border-radius: 50%; display: grid; place-items: center; background: var(--bde-marine-clair); color: var(--bde-marine); flex-shrink: 0; }
+
+/* Écran de connexion : panneau aux couleurs du DIT + formulaire */
+.connexion-ecran { padding: 2.5rem 0; }
+.connexion-cadre { background: #fff; border: 1px solid var(--bde-trait); border-radius: 1rem; overflow: hidden; box-shadow: 0 10px 30px rgba(0, 52, 61, .08); }
+.connexion-heros {
+  position: relative; color: #fff; min-height: 560px;
+  background-color: var(--dit-petrole);
+  /* photo d'étudiant sous un voile pétrole, plus dense en bas pour la lisibilité du texte */
+  background-image:
+    linear-gradient(180deg, rgba(0, 52, 61, .1) 0%, rgba(0, 52, 61, .3) 30%, rgba(0, 52, 61, .88) 52%, rgba(0, 52, 61, .98) 72%),
+    var(--photo, none);
+  background-size: cover; background-position: center 65%;
+}
+.connexion-heros-contenu { padding: 2.75rem 2.5rem; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; }
+.heros-surtitre { text-transform: uppercase; letter-spacing: .08em; font-size: .75rem; font-weight: 600; color: rgba(255, 255, 255, .7); margin-bottom: .5rem; }
+.heros-titre { color: #fff; font-size: clamp(1.6rem, 2.6vw, 2.15rem); font-weight: 700; line-height: 1.25; margin-bottom: 1.25rem; }
+.heros-titre .accent { color: var(--dit-sarcelle-vif); }
+.heros-code { font-family: "Source Code Pro", ui-monospace, Consolas, monospace; font-weight: 600; font-size: 1.05rem; color: var(--dit-sarcelle-vif); min-height: 1.6em; margin-bottom: 2rem; }
+.heros-code::before { content: ">"; margin-right: .35rem; color: rgba(255, 255, 255, .6); }
+.heros-curseur { display: inline-block; width: .55em; height: 1.1em; margin-left: 2px; vertical-align: -.15em; background: var(--dit-sarcelle-vif); animation: clignote 1s steps(1) infinite; }
+@keyframes clignote { 50% { opacity: 0; } }
+.heros-points { list-style: none; padding: 0; margin: 0; display: grid; gap: .9rem; }
+.heros-points li { display: flex; gap: .75rem; align-items: flex-start; color: rgba(255, 255, 255, .88); font-size: .92rem; }
+.heros-points i { flex-shrink: 0; width: 2rem; height: 2rem; border-radius: .5rem; display: grid; place-items: center; background: rgba(255, 255, 255, .1); color: var(--dit-sarcelle-vif); font-size: 1rem; }
+.heros-points strong { color: #fff; font-weight: 600; }
+.connexion-formulaire { display: flex; align-items: center; }
+.connexion-carte { width: 100%; max-width: 420px; margin: 0 auto; padding: 2.75rem 2rem; }
+.connexion-aide { background: var(--dit-sarcelle-clair); color: var(--dit-petrole); border-radius: .5rem; padding: .75rem .9rem; }
+@media (max-width: 991.98px) {
+  .connexion-ecran { padding: 1rem 0 2rem; }
+  .connexion-heros { min-height: 260px; }
+  .connexion-heros-contenu { padding: 1.75rem 1.5rem; }
+  .heros-points { display: none; }
+  .heros-code { margin-bottom: 0; }
+  .connexion-carte { padding: 2rem 1.25rem; }
+}
+@media (prefers-reduced-motion: reduce) { .heros-curseur { animation: none; } }
+.mot-de-passe-provisoire { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 1.5rem; letter-spacing: .08em; }
+
+/* Procès-verbal : en-tête de l'établissement */
+.pv-entete { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding-bottom: 1rem; margin-bottom: 1.5rem; border-bottom: 3px solid var(--dit-petrole); }
+.pv-logo { height: 52px; width: auto; border-radius: 3px; }
+.pv-etablissement { text-align: right; font-size: .8rem; color: var(--bde-encre-2); }
+.pv-etablissement .fw-semibold { color: var(--bde-encre); }
+
+/* Procès-verbal imprimable */
+@media print {
+  .pv-logo, .pied-bas { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .barre-nav, .pied, .no-print, .messages { display: none !important; }
+  body { background: #fff; }
+  main { padding: 0 !important; }
+  .card { box-shadow: none; }
+}
+
+/* ------------------------------------------------------------------
+   Page de présentation (visiteurs) : photo plein écran + sections
+   ------------------------------------------------------------------ */
+.vitrine-heros { position: relative; isolation: isolate; color: #fff; min-height: min(78vh, 640px); display: flex; align-items: center; overflow: hidden; background: var(--dit-petrole-fonce); }
+.vitrine-heros-photo { position: absolute; inset: 0; z-index: -2; }
+.vitrine-heros-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 70% 40%; }
+.vitrine-heros::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(90deg, rgba(0, 52, 61, .95) 0%, rgba(0, 73, 85, .82) 38%, rgba(0, 73, 85, .15) 72%, rgba(0, 52, 61, .05) 100%);
+}
+.vitrine-heros-contenu { padding-top: 4.5rem; padding-bottom: 7rem; }
+.vitrine-heros-texte { max-width: 37rem; }
+.vitrine-heros .heros-titre { font-size: clamp(2rem, 4vw, 3.1rem); line-height: 1.12; letter-spacing: -.01em; margin-bottom: 1rem; }
+.vitrine-chapo { font-size: 1.1rem; color: rgba(255, 255, 255, .88); margin-bottom: 1.75rem; max-width: 33rem; }
+.btn-vif { --bs-btn-bg: var(--dit-sarcelle-vif); --bs-btn-border-color: var(--dit-sarcelle-vif); --bs-btn-color: var(--dit-petrole-fonce);
+  --bs-btn-hover-bg: #fff; --bs-btn-hover-border-color: #fff; --bs-btn-hover-color: var(--dit-petrole-fonce);
+  --bs-btn-active-bg: #fff; --bs-btn-active-border-color: #fff; --bs-btn-active-color: var(--dit-petrole-fonce); font-weight: 600; }
+.vitrine-heros .heros-code { margin: 1.75rem 0 0; }
+/* Sur téléphone : la photo occupe le haut, le texte se lit dessous sur fond pétrole */
+@media (max-width: 767.98px) {
+  .vitrine-heros { min-height: 0; display: block; }
+  .vitrine-heros-photo { bottom: auto; height: 300px; }
+  .vitrine-heros-photo img { object-position: center 40%; }
+  .vitrine-heros::before { background: linear-gradient(180deg, rgba(0, 52, 61, 0) 0, rgba(0, 52, 61, .05) 140px, rgba(0, 52, 61, .9) 260px, var(--dit-petrole-fonce) 300px); }
+  .vitrine-heros-contenu { padding-top: 235px; padding-bottom: 5.5rem; }
+  .vitrine-chapo { font-size: 1rem; }
+}
+
+/* Carte « scrutin à la une », à cheval sur la photo */
+.scrutin-une { position: relative; z-index: 2; margin-top: -4.5rem; background: #fff; border: 1px solid var(--bde-trait); border-radius: 1rem; box-shadow: 0 18px 40px rgba(0, 52, 61, .12); padding: 1.35rem 1.5rem; }
+.scrutin-une-titre { font-weight: 700; font-size: 1.15rem; color: var(--bde-encre); }
+.scrutin-une-etape { display: flex; gap: .75rem; align-items: center; }
+.scrutin-une-etape i { width: 2.5rem; height: 2.5rem; border-radius: .6rem; display: grid; place-items: center; background: var(--dit-sarcelle-clair); color: var(--dit-petrole); font-size: 1.15rem; flex-shrink: 0; }
+.scrutin-une-etape .libelle { font-size: .75rem; text-transform: uppercase; letter-spacing: .06em; font-weight: 600; color: var(--bde-encre-2); }
+.scrutin-une-etape .valeur { font-weight: 600; color: var(--bde-encre); font-size: .92rem; }
+@media (min-width: 992px) { .scrutin-une-sep { border-left: 1px solid var(--bde-trait); } }
+
+.vitrine-section { padding: 4.5rem 0; }
+.vitrine-section.blanche { background: #fff; }
+.vitrine-section.sarcelle { background: var(--dit-sarcelle-clair); }
+.vitrine-surtitre { text-transform: uppercase; letter-spacing: .08em; font-size: .78rem; font-weight: 700; color: var(--dit-sarcelle); margin-bottom: .5rem; }
+.vitrine-titre { font-size: clamp(1.6rem, 2.6vw, 2.2rem); font-weight: 700; line-height: 1.2; margin-bottom: .75rem; }
+.vitrine-intro { color: var(--bde-encre-2); font-size: 1.05rem; max-width: 40rem; }
+
+/* Garanties : quatre règles du scrutin */
+.garantie { height: 100%; padding: 1.5rem; border-radius: 1rem; background: #fff; border: 1px solid var(--bde-trait); transition: transform .2s, box-shadow .2s; }
+.garantie:hover { transform: translateY(-3px); box-shadow: 0 12px 28px rgba(0, 52, 61, .08); }
+.garantie i { width: 3rem; height: 3rem; border-radius: .8rem; display: grid; place-items: center; background: var(--dit-petrole); color: var(--dit-sarcelle-vif); font-size: 1.35rem; margin-bottom: 1rem; }
+.garantie h3 { font-size: 1.05rem; font-weight: 700; margin-bottom: .35rem; }
+.garantie p { color: var(--bde-encre-2); font-size: .92rem; margin: 0; }
+
+/* Étapes illustrées */
+.etape-photo { height: 100%; background: #fff; border-radius: 1rem; overflow: hidden; border: 1px solid var(--bde-trait); box-shadow: 0 1px 2px rgba(16, 24, 40, .04); display: flex; flex-direction: column; }
+.etape-photo-image { position: relative; aspect-ratio: 4 / 3; overflow: hidden; }
+.etape-photo-image img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s; }
+.etape-photo:hover .etape-photo-image img { transform: scale(1.04); }
+.etape-numero { position: absolute; left: 1rem; bottom: 1rem; font-family: "Source Code Pro", ui-monospace, Consolas, monospace; font-weight: 600; background: var(--dit-petrole); color: var(--dit-sarcelle-vif); border-radius: .4rem; padding: .2rem .6rem; font-size: .85rem; }
+.etape-photo-corps { padding: 1.35rem 1.5rem 1.5rem; }
+.etape-photo-corps h3 { font-size: 1.15rem; font-weight: 700; margin-bottom: .4rem; }
+.etape-photo-corps p { color: var(--bde-encre-2); margin-bottom: .75rem; }
+.etape-photo-corps ul { padding-left: 1.1rem; margin: 0; color: var(--bde-encre); font-size: .92rem; }
+.etape-photo-corps li + li { margin-top: .25rem; }
+
+/* Rôles */
+.roles-photo { border-radius: 1rem; overflow: hidden; aspect-ratio: 1 / 1; box-shadow: 0 18px 40px rgba(0, 52, 61, .12); }
+@media (max-width: 991.98px) { .roles-photo { aspect-ratio: 16 / 10; } }
+.roles-photo img { width: 100%; height: 100%; object-fit: cover; object-position: center 25%; }
+.role { display: flex; gap: 1rem; padding: 1.25rem 0; }
+.role + .role { border-top: 1px solid var(--bde-trait); }
+.role-icone { width: 2.75rem; height: 2.75rem; border-radius: 50%; display: grid; place-items: center; background: var(--dit-sarcelle-clair); color: var(--dit-petrole); font-size: 1.2rem; flex-shrink: 0; }
+.role h3 { font-size: 1.05rem; font-weight: 700; margin-bottom: .25rem; }
+.role p { color: var(--bde-encre-2); margin: 0; font-size: .95rem; }
+
+/* Appel à l'action final */
+.vitrine-appel { border-radius: 1.25rem; overflow: hidden; background: #fff; border: 1px solid #b5dcdc; }
+.vitrine-appel-photo { min-height: 240px; height: 100%; background-image: var(--photo); background-size: cover; background-position: center; }
+.vitrine-appel-corps { padding: 2.5rem; }
+@media (max-width: 575.98px) { .vitrine-section { padding: 3rem 0; } .vitrine-appel-corps { padding: 1.75rem 1.25rem; } }
+@media (prefers-reduced-motion: reduce) { .garantie, .etape-photo-image img { transition: none; } }
+
+/* Page « A voté » */
+.a-vote-photo { width: 100%; max-height: 240px; object-fit: cover; object-position: center 40%; border-radius: 1rem; box-shadow: 0 10px 30px rgba(0, 52, 61, .1); }

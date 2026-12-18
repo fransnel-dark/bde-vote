@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block titre %}Lien envoyé{% endblock %}
+{% block contenu %}
+<div class="connexion-carte text-center">
+  <i class="bi bi-envelope-check display-5 text-success"></i>
+  <h1 class="h4 fw-bold mt-3">Vérifiez votre messagerie</h1>
+  <p class="text-body-secondary">Si un compte correspond à cette adresse, un lien de réinitialisation vient de lui être envoyé. Pensez à regarder dans les indésirables.</p>
+  <p>Pas d'adresse e-mail enregistrée ? Adressez-vous à l'administration du BDE.</p>
+  <a class="btn btn-outline-primary" href="{% url 'comptes:connexion' %}">Retour à la connexion</a>
+</div>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load bde_ui %}
+{% block titre %}Mes listes{% endblock %}
+{% block contenu %}
+<div class="entete-page"><h1>Mes <span class="accent">listes</span></h1></div>
+<div class="list-group">
+  {% for c in candidatures %}
+  <a class="list-group-item list-group-item-action py-3 d-flex gap-3 align-items-center" href="{{ c.get_absolute_url }}">
+    {% if c.logo %}<img class="logo-liste petit" src="{{ c.logo.url }}" alt="">{% else %}<span class="logo-liste petit" aria-hidden="true">{{ c.nom|initiales }}</span>{% endif %}
+    <div class="flex-grow-1"><div class="fw-bold">{{ c.nom }}</div><div class="small text-body-secondary">{{ c.election }}</div></div>
+    {% badge_validation c %}
+  </a>
+  {% empty %}
+  <div class="list-group-item text-body-secondary py-4 text-center">Vous ne dirigez aucune liste.</div>
+  {% endfor %}
+</div>
+{% endblock %}

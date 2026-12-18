@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block titre %}Mot de passe modifié{% endblock %}
+{% block contenu %}
+<div class="connexion-carte text-center">
+  <i class="bi bi-check-circle display-5 text-success"></i>
+  <h1 class="h4 fw-bold mt-3">Mot de passe modifié</h1>
+  <p class="text-body-secondary">Vous pouvez maintenant vous connecter avec votre nouveau mot de passe.</p>
+  <a class="btn btn-primary" href="{% url 'comptes:connexion' %}">Se connecter</a>
+</div>
+{% endblock %}

@@ -1,0 +1,147 @@
+{% load static %}<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#004955">
+  <title>{% block titre %}BDE-Vote{% endblock %} · BDE-Vote {{ etablissement.sigle }}</title>
+  <link rel="icon" href="{% static etablissement.icone_32 %}" sizes="32x32">
+  <link rel="icon" href="{% static etablissement.icone %}" sizes="192x192">
+  <link rel="apple-touch-icon" href="{% static etablissement.icone %}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&family=Source+Code+Pro:wght@600&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+        integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  {% block entete %}{% endblock %}
+</head>
+<body class="d-flex flex-column min-vh-100 {% block classe_body %}{% endblock %}">
+  <a class="visually-hidden-focusable" href="#contenu">Aller au contenu</a>
+  <nav class="navbar navbar-expand-lg navbar-light barre-nav">
+    <div class="container">
+      <a class="navbar-brand marque" href="{% url 'accueil' %}" aria-label="BDE-Vote, {{ etablissement.nom }} : accueil">
+        <img class="marque-logo" src="{% static etablissement.logo %}" alt="{{ etablissement.nom }}" width="320" height="91">
+        <span class="marque-separateur" aria-hidden="true"></span>
+        <span class="marque-texte">
+          <span class="marque-nom">BDE<span class="accent">-Vote</span></span>
+          <span class="marque-sous-titre">Élections du Bureau des Étudiants</span>
+        </span>
+      </a>
+      {% if user.is_authenticated %}
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu"
+              aria-controls="menu" aria-expanded="false" aria-label="Ouvrir le menu">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="menu">
+        {% with nom_vue=request.resolver_match.view_name %}
+        <ul class="navbar-nav ms-lg-4 me-auto">
+          <li class="nav-item"><a class="nav-link{% if nom_vue == 'accueil' %} active{% endif %}" href="{% url 'accueil' %}">Accueil</a></li>
+          {% if user.est_admin %}
+          <li class="nav-item"><a class="nav-link{% if nom_vue == 'elections:creer' %} active{% endif %}" href="{% url 'elections:creer' %}"><i class="bi bi-plus-lg me-1"></i>Nouvelle élection</a></li>
+          {% else %}
+          <li class="nav-item"><a class="nav-link{% if nom_vue == 'elections:liste' %} active{% endif %}" href="{% url 'elections:liste' %}">Élections</a></li>
+          {% if user.est_directeur %}
+          <li class="nav-item"><a class="nav-link{% if nom_vue == 'campagnes:mes_listes' %} active{% endif %}" href="{% url 'campagnes:mes_listes' %}">Ma liste</a></li>
+          {% endif %}
+          {% endif %}
+        </ul>
+        {% endwith %}
+        <ul class="navbar-nav">
+          <li class="nav-item dropdown">
+            <a class="nav-link dropdown-toggle d-flex align-items-center gap-2" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+              <span class="avatar" aria-hidden="true">{{ user.first_name|default:user.matricule|slice:":1"|upper }}</span>
+              <span>{{ user.first_name|default:user.matricule }}</span>
+              <span class="badge badge-role">{{ user.get_role_display }}</span>
+            </a>
+            <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+              <li><span class="dropdown-item-text small text-body-secondary">Matricule {{ user.matricule }}</span></li>
+              <li><a class="dropdown-item" href="{% url 'comptes:changer_mot_de_passe' %}"><i class="bi bi-key me-2"></i>Changer de mot de passe</a></li>
+              {% if user.is_superuser %}<li><a class="dropdown-item" href="{% url 'admin:index' %}"><i class="bi bi-gear me-2"></i>Administration technique</a></li>{% endif %}
+              <li><hr class="dropdown-divider"></li>
+              <li>
+                <form method="post" action="{% url 'comptes:deconnexion' %}">{% csrf_token %}
+                  <button class="dropdown-item" type="submit"><i class="bi bi-box-arrow-right me-2"></i>Se déconnecter</button>
+                </form>
+              </li>
+            </ul>
+          </li>
+        </ul>
+      </div>
+      {% else %}
+      {% with nom_vue=request.resolver_match.view_name %}
+      {% if nom_vue != 'comptes:connexion' %}
+      <div class="d-flex align-items-center gap-3 ms-auto flex-shrink-0">
+        <a class="lien-discret d-none d-md-inline" href="{% if nom_vue == 'accueil' or nom_vue == 'vitrine' %}{% else %}{% url 'vitrine' %}{% endif %}#fonctionnement">Comment ça marche</a>
+        <a class="btn btn-primary bouton-connexion" href="{% url 'comptes:connexion' %}"><i class="bi bi-box-arrow-in-right me-1" aria-hidden="true"></i>Se connecter</a>
+      </div>
+      {% endif %}
+      {% endwith %}
+      {% endif %}
+    </div>
+  </nav>
+
+  <main id="contenu" class="flex-grow-1 {% block classe_main %}py-4{% endblock %}">
+    {% block avant_conteneur %}{% endblock %}
+    <div class="container">
+      {% block messages %}{% include "_messages.html" %}{% endblock %}
+      {% block contenu %}{% endblock %}
+    </div>
+  </main>
+
+  <footer class="pied mt-auto">
+    <div class="container pied-haut">
+      <div class="row g-4 g-lg-5">
+        <div class="col-lg-4">
+          <img class="pied-logo" src="{% static etablissement.logo %}" alt="{{ etablissement.nom }}" width="320" height="91" loading="lazy">
+          <p class="pied-texte mt-3 mb-2">BDE-Vote est la plateforme de vote en ligne du Bureau des Étudiants : campagne, vote et résultats au même endroit.</p>
+          {% if etablissement.slogan %}<div class="slogan-code" aria-label="{{ etablissement.slogan }}">&gt;{{ etablissement.slogan }}</div>{% endif %}
+        </div>
+        <div class="col-6 col-lg-2">
+          <h2 class="pied-titre">Plateforme</h2>
+          <ul class="pied-liens">
+            <li><a href="{% url 'accueil' %}">Accueil</a></li>
+            <li><a href="{% url 'vitrine' %}#fonctionnement">Comment ça marche</a></li>
+            {% if user.is_authenticated %}
+            {% if not user.est_admin %}<li><a href="{% url 'elections:liste' %}">Élections</a></li>{% endif %}
+            <li><a href="{% url 'comptes:changer_mot_de_passe' %}">Mon mot de passe</a></li>
+            {% else %}
+            <li><a href="{% url 'comptes:connexion' %}">Se connecter</a></li>
+            <li><a href="{% url 'comptes:reinitialisation' %}">Mot de passe oublié</a></li>
+            {% endif %}
+          </ul>
+        </div>
+        <div class="col-6 col-lg-3">
+          <h2 class="pied-titre">Garanties du scrutin</h2>
+          <ul class="pied-liens pied-garanties">
+            <li><i class="bi bi-shield-lock" aria-hidden="true"></i>Vote secret, jamais relié à l'électeur</li>
+            <li><i class="bi bi-person-check" aria-hidden="true"></i>Une seule voix par étudiant inscrit</li>
+            <li><i class="bi bi-clock" aria-hidden="true"></i>Vote limité à la plage horaire fixée</li>
+            <li><i class="bi bi-bar-chart-line" aria-hidden="true"></i>Résultats publiés après la clôture</li>
+          </ul>
+        </div>
+        <div class="col-lg-3">
+          <h2 class="pied-titre">{{ etablissement.nom }}</h2>
+          <ul class="pied-liens pied-contact">
+            {% if etablissement.adresse %}<li><i class="bi bi-geo-alt" aria-hidden="true"></i>{{ etablissement.adresse }}</li>{% endif %}
+            {% if etablissement.email %}<li><i class="bi bi-envelope" aria-hidden="true"></i><a href="mailto:{{ etablissement.email }}">{{ etablissement.email }}</a></li>{% endif %}
+            {% if etablissement.site %}<li><i class="bi bi-globe2" aria-hidden="true"></i><a href="{{ etablissement.site }}" target="_blank" rel="noopener">Site de l'école <i class="bi bi-box-arrow-up-right small" aria-hidden="true"></i></a></li>{% endif %}
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="pied-bas">
+      <div class="container d-flex flex-wrap justify-content-between gap-2">
+        <span>© {% now "Y" %} BDE-Vote · Bureau des Étudiants {{ etablissement.sigle }}</span>
+        <span>Photos d'illustration générées par IA</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+          integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
+  <script src="{% static 'js/app.js' %}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

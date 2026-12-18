@@ -1,0 +1,29 @@
+%% Diagramme de séquence : un étudiant vote
+sequenceDiagram
+    autonumber
+    actor E as Étudiant
+    participant V as Vue vote (vote/views.py)
+    participant S as Service enregistrer_vote
+    participant I as InscriptionElectorale
+    participant B as Bulletin
+
+    E->>V: GET /vote/1/ (bulletin)
+    V->>S: verifier_droit_de_vote(étudiant, élection)
+    S-->>V: inscrit, n'a pas voté, vote ouvert et dans la plage horaire
+    V-->>E: Bulletin : listes validées + vote blanc
+    E->>V: POST choix
+    V-->>E: Page de confirmation (rien n'est encore enregistré)
+    E->>V: POST /vote/1/confirmer/
+    V->>S: enregistrer_vote(étudiant, élection, liste)
+    activate S
+    Note over S,B: Une seule transaction
+    S->>I: UPDATE a_vote = vrai WHERE a_vote = faux
+    alt déjà voté (0 ligne modifiée)
+        S-->>V: VoteImpossible
+        V-->>E: « Vous avez déjà voté »
+    else première fois (1 ligne modifiée)
+        S->>B: INSERT bulletin (UUID, liste ou blanc) sans électeur ni date
+        S-->>V: ok
+        deactivate S
+        V-->>E: Page « A voté » (le choix n'est pas réaffiché)
+    end

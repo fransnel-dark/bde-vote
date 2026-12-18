@@ -1,0 +1,10 @@
+<div class="border rounded-3 p-3 mb-3" data-formset-ligne>
+  {% for champ in f.hidden_fields %}{{ champ }}{% endfor %}
+  {{ f.titre.as_field_group }}
+  {{ f.description.as_field_group }}
+  {% if f.instance.pk %}
+  <div class="form-check">{{ f.DELETE }}<label class="form-check-label small" for="{{ f.DELETE.id_for_label }}">Supprimer cet axe</label></div>
+  {% else %}
+  <button type="button" class="btn btn-sm btn-link text-danger px-0" onclick="var l=this.closest('[data-formset-ligne]'); l.querySelectorAll('input:not([type=hidden]),textarea').forEach(function(i){ i.value=''; }); l.classList.add('d-none');"><i class="bi bi-x-lg me-1"></i>Retirer cet axe</button>
+  {% endif %}
+</div>

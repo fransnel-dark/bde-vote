@@ -1,0 +1,234 @@
+{% extends "base.html" %}
+{% load static bde_ui %}
+{% block titre %}Élections du Bureau des Étudiants{% endblock %}
+{% block entete %}
+<meta name="description" content="BDE-Vote : la plateforme de vote en ligne du Bureau des Étudiants du {{ etablissement.nom }}. Listes candidates, programmes, vote secret et résultats.">
+<link rel="preload" as="image" href="{% static 'img/photos/heros-1920.webp' %}"
+      imagesrcset="{% static 'img/photos/heros-1200.webp' %} 1200w, {% static 'img/photos/heros-1920.webp' %} 1920w"
+      imagesizes="100vw" media="(min-width: 768px)">
+{% endblock %}
+{% block classe_main %}{% endblock %}
+{% block messages %}{% endblock %}
+{% block avant_conteneur %}
+
+{# 1. Photo d'accueil #}
+<section class="vitrine-heros" aria-labelledby="titre-vitrine">
+  <picture class="vitrine-heros-photo">
+    <source media="(max-width: 767.98px)" srcset="{% static 'img/photos/heros-mobile.webp' %}">
+    <img src="{% static 'img/photos/heros-1920.webp' %}"
+         srcset="{% static 'img/photos/heros-1200.webp' %} 1200w, {% static 'img/photos/heros-1920.webp' %} 1920w"
+         sizes="100vw" width="1920" height="823" alt="Des étudiants traversent le campus en discutant" fetchpriority="high">
+  </picture>
+  <div class="container vitrine-heros-contenu">
+    <div class="vitrine-heros-texte">
+      {% include "_messages.html" %}
+      <p class="heros-surtitre">{{ etablissement.nom }} · Bureau des Étudiants</p>
+      <h1 class="heros-titre" id="titre-vitrine">Élisez votre <span class="accent">Bureau des Étudiants</span> en ligne, en toute confiance.</h1>
+      <p class="vitrine-chapo">Découvrez les listes candidates et leurs programmes, puis votez depuis votre téléphone ou votre ordinateur. Une voix par étudiant, un vote secret, des résultats publiés à la clôture.</p>
+      <div class="d-flex flex-wrap gap-2">
+        {% if user.is_authenticated %}
+        <a class="btn btn-vif btn-lg" href="{% url 'accueil' %}"><i class="bi bi-speedometer2 me-1" aria-hidden="true"></i>Accéder à mon espace</a>
+        {% else %}
+        <a class="btn btn-vif btn-lg" href="{% url 'comptes:connexion' %}"><i class="bi bi-box-arrow-in-right me-1" aria-hidden="true"></i>Se connecter pour voter</a>
+        {% endif %}
+        <a class="btn btn-outline-light btn-lg" href="#fonctionnement">Comment ça marche</a>
+      </div>
+      {% if etablissement.slogan %}
+      <p class="heros-code" aria-hidden="true"><span class="heros-code-texte" data-machine="Votez pour votre futur BDE !|Une voix par étudiant.|{{ etablissement.slogan }}">Votez pour votre futur BDE !</span><span class="heros-curseur"></span></p>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+{# 2. Scrutin à la une : titre, phase et calendrier uniquement #}
+<div class="container">
+  <section class="scrutin-une" aria-label="Scrutin à la une">
+    {% if scrutin %}
+    <div class="row g-3 align-items-center">
+      <div class="col-lg-4">
+        <div class="vitrine-surtitre mb-1">Scrutin {{ scrutin.annee_universitaire }}</div>
+        <div class="scrutin-une-titre">{{ scrutin.titre }}</div>
+        <div class="d-flex flex-wrap align-items-center gap-2 mt-1">{% badge_election scrutin %}<span class="small text-body-secondary">{{ scrutin.phase }}</span></div>
+      </div>
+      <div class="col-sm-6 col-lg-3 scrutin-une-sep">
+        <div class="scrutin-une-etape ps-lg-3">
+          <i class="bi bi-megaphone" aria-hidden="true"></i>
+          <div><div class="libelle">Campagne</div><div class="valeur">du {{ scrutin.debut_campagne|date:"j M" }} au {{ scrutin.fin_campagne|date:"j M Y" }}</div></div>
+        </div>
+      </div>
+      <div class="col-sm-6 col-lg-3 scrutin-une-sep">
+        <div class="scrutin-une-etape ps-lg-3">
+          <i class="bi bi-box2-heart" aria-hidden="true"></i>
+          <div><div class="libelle">Vote en ligne</div><div class="valeur">{{ scrutin.debut_vote|date:"j M, H\hi" }} → {{ scrutin.fin_vote|date:"j M, H\hi" }}</div></div>
+        </div>
+      </div>
+      <div class="col-lg-2 text-lg-end">
+        {% if user.is_authenticated %}
+        <a class="btn btn-primary w-100" href="{% url 'accueil' %}">Mon espace</a>
+        {% elif scrutin.vote_en_cours %}
+        <a class="btn btn-primary w-100" href="{% url 'comptes:connexion' %}">Voter</a>
+        {% elif scrutin.resultats_publies %}
+        <a class="btn btn-primary w-100" href="{% url 'comptes:connexion' %}">Résultats</a>
+        {% else %}
+        <a class="btn btn-outline-primary w-100" href="{% url 'comptes:connexion' %}">Voir les listes</a>
+        {% endif %}
+      </div>
+    </div>
+    {% else %}
+    <div class="d-flex flex-wrap align-items-center gap-3">
+      <span class="scrutin-une-etape"><i class="bi bi-calendar-event" aria-hidden="true"></i></span>
+      <div class="flex-grow-1">
+        <div class="scrutin-une-titre">Aucun scrutin programmé pour le moment</div>
+        <div class="small text-body-secondary">Le calendrier de la prochaine élection sera annoncé ici par l'administration.</div>
+      </div>
+    </div>
+    {% endif %}
+  </section>
+</div>
+
+{# 3. Les règles du scrutin #}
+<section class="vitrine-section" aria-labelledby="titre-garanties">
+  <div class="container">
+    <div class="text-center mx-auto mb-5" style="max-width: 44rem;">
+      <p class="vitrine-surtitre">Un scrutin fiable</p>
+      <h2 class="vitrine-titre" id="titre-garanties">Des règles claires, appliquées par la plateforme</h2>
+      <p class="vitrine-intro mx-auto">Chaque règle de l'élection est vérifiée automatiquement : personne, pas même l'administration, ne peut savoir pour qui vous avez voté.</p>
+    </div>
+    <div class="row g-4">
+      <div class="col-sm-6 col-lg-3">
+        <div class="garantie"><i class="bi bi-shield-lock" aria-hidden="true"></i>
+          <h3>Vote secret</h3><p>Qui a voté et ce qui a été voté sont enregistrés séparément, sans aucun lien entre les deux.</p></div>
+      </div>
+      <div class="col-sm-6 col-lg-3">
+        <div class="garantie"><i class="bi bi-person-check" aria-hidden="true"></i>
+          <h3>Une voix par étudiant</h3><p>Seuls les inscrits sur la liste électorale votent, une seule fois, et leur vote est définitif.</p></div>
+      </div>
+      <div class="col-sm-6 col-lg-3">
+        <div class="garantie"><i class="bi bi-clock-history" aria-hidden="true"></i>
+          <h3>Un calendrier respecté</h3><p>Le vote n'est possible que pendant la plage horaire fixée par l'administration.</p></div>
+      </div>
+      <div class="col-sm-6 col-lg-3">
+        <div class="garantie"><i class="bi bi-bar-chart-line" aria-hidden="true"></i>
+          <h3>Résultats à la clôture</h3><p>Aucun résultat n'est visible avant la fermeture du scrutin ; ils sont ensuite publiés à tous.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# 4. Comment ça marche #}
+<section class="vitrine-section blanche" id="fonctionnement" aria-labelledby="titre-fonctionnement">
+  <div class="container">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-5">
+      <div>
+        <p class="vitrine-surtitre">Comment ça marche</p>
+        <h2 class="vitrine-titre mb-0" id="titre-fonctionnement">Trois étapes, de la campagne aux résultats</h2>
+      </div>
+      <p class="vitrine-intro mb-0" style="max-width: 28rem;">Toute l'élection se déroule sur BDE-Vote, du dépôt des listes jusqu'au procès-verbal.</p>
+    </div>
+    <div class="row g-4">
+      <div class="col-md-4">
+        <article class="etape-photo">
+          <div class="etape-photo-image">
+            <img src="{% static 'img/photos/campagne.webp' %}" width="1400" height="933" loading="lazy" alt="Une équipe de campagne prépare son programme autour d'une table">
+            <span class="etape-numero">01</span>
+          </div>
+          <div class="etape-photo-corps">
+            <h3>La campagne</h3>
+            <p>Chaque liste candidate présente son équipe et son programme, préparés par son Directeur de campagne.</p>
+            <ul>
+              <li>Fiche de la liste : nom, slogan, logo, membres</li>
+              <li>Programme publié après validation</li>
+            </ul>
+          </div>
+        </article>
+      </div>
+      <div class="col-md-4">
+        <article class="etape-photo">
+          <div class="etape-photo-image">
+            <img src="{% static 'img/photos/vote.webp' %}" width="1000" height="750" loading="lazy" alt="Une étudiante vote sur son téléphone dans la bibliothèque">
+            <span class="etape-numero">02</span>
+          </div>
+          <div class="etape-photo-corps">
+            <h3>Le vote</h3>
+            <p>Le jour J, connectez-vous avec votre matricule, choisissez une liste ou votez blanc, puis confirmez.</p>
+            <ul>
+              <li>Sur téléphone ou ordinateur</li>
+              <li>Vote secret et définitif</li>
+            </ul>
+          </div>
+        </article>
+      </div>
+      <div class="col-md-4">
+        <article class="etape-photo">
+          <div class="etape-photo-image">
+            <img src="{% static 'img/photos/resultats.webp' %}" width="1400" height="933" loading="lazy" alt="Des étudiants applaudissent dans un amphithéâtre">
+            <span class="etape-numero">03</span>
+          </div>
+          <div class="etape-photo-corps">
+            <h3>Les résultats</h3>
+            <p>À la clôture, le dépouillement est automatique ; l'administration publie les résultats et le procès-verbal.</p>
+            <ul>
+              <li>Voix, pourcentages et participation</li>
+              <li>Export du procès-verbal</li>
+            </ul>
+          </div>
+        </article>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# 5. Les trois rôles #}
+<section class="vitrine-section" aria-labelledby="titre-roles">
+  <div class="container">
+    <div class="row g-5 align-items-center">
+      <div class="col-lg-5">
+        <div class="roles-photo">
+          <img src="{% static 'img/photos/connexion.webp' %}" width="900" height="1125" loading="lazy" alt="Un étudiant consulte la plateforme sur son ordinateur portable">
+        </div>
+      </div>
+      <div class="col-lg-7">
+        <p class="vitrine-surtitre">Une plateforme, trois rôles</p>
+        <h2 class="vitrine-titre" id="titre-roles">Chacun son espace, chacun ses droits</h2>
+        <p class="vitrine-intro">Votre compte vous est remis par l'administration. Il ouvre l'espace qui correspond à votre rôle.</p>
+        <div class="mt-3">
+          <div class="role">
+            <span class="role-icone"><i class="bi bi-mortarboard" aria-hidden="true"></i></span>
+            <div><h3>Étudiant</h3><p>Consulte les listes et leurs programmes, vote le jour de l'élection (ou vote blanc) et consulte les résultats publiés.</p></div>
+          </div>
+          <div class="role">
+            <span class="role-icone"><i class="bi bi-flag" aria-hidden="true"></i></span>
+            <div><h3>Directeur de campagne</h3><p>Complète la fiche de sa liste, rédige le programme, le soumet à validation et le corrige si l'administration le demande.</p></div>
+          </div>
+          <div class="role">
+            <span class="role-icone"><i class="bi bi-building-gear" aria-hidden="true"></i></span>
+            <div><h3>Administration</h3><p>Crée l'élection et son calendrier, importe la liste électorale, valide listes et programmes, ouvre et clôture le vote, publie les résultats.</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+{# 6. Appel final #}
+<section class="vitrine-section pt-0" aria-labelledby="titre-appel">
+  <div class="container">
+    <div class="vitrine-appel row g-0">
+      <div class="col-md-5"><div class="vitrine-appel-photo" style="--photo: url('{% static 'img/photos/appel.webp' %}')" role="img" aria-label="Deux étudiants sourient devant la confirmation de vote sur un téléphone"></div></div>
+      <div class="col-md-7 vitrine-appel-corps d-flex flex-column justify-content-center">
+        <p class="vitrine-surtitre">Le jour du vote</p>
+        <h2 class="vitrine-titre" id="titre-appel">Votre voix compte. Faites-la entendre.</h2>
+        <p class="vitrine-intro">Munissez-vous de votre matricule et du mot de passe remis par l'administration. Le vote prend moins d'une minute.</p>
+        <div class="d-flex flex-wrap gap-2 mt-2">
+          {% if user.is_authenticated %}
+          <a class="btn btn-primary btn-lg" href="{% url 'accueil' %}">Accéder à mon espace</a>
+          {% else %}
+          <a class="btn btn-primary btn-lg" href="{% url 'comptes:connexion' %}"><i class="bi bi-box-arrow-in-right me-1" aria-hidden="true"></i>Se connecter</a>
+          <a class="btn btn-outline-primary btn-lg" href="{% url 'comptes:reinitialisation' %}">Mot de passe oublié ?</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

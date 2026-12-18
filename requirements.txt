@@ -1,0 +1,9 @@
+Django>=5.2,<5.3
+openpyxl>=3.1
+Pillow>=11
+whitenoise>=6.7
+# Pilote PostgreSQL (base demandée par le dossier, utilisée en production via Supabase)
+psycopg[binary]>=3.2
+
+# MySQL (alternative) : décommentez la ligne suivante
+# mysqlclient>=2.2

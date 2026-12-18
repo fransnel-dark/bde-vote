@@ -1,0 +1,1 @@
+BDE-Vote {{ etablissement.sigle }} : réinitialisation de votre mot de passe

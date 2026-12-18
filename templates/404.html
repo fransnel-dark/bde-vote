@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block titre %}Page introuvable{% endblock %}
+{% block contenu %}
+<div class="text-center py-5">
+  <i class="bi bi-signpost-split display-4 text-body-secondary"></i>
+  <h1 class="h3 fw-bold mt-3">Page introuvable</h1>
+  <p class="text-body-secondary">Cette page n'existe pas ou vous n'y avez pas accès.</p>
+  <a class="btn btn-primary" href="{% url 'accueil' %}">Retour à l'accueil</a>
+</div>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load bde_ui %}
+{% block titre %}Élections{% endblock %}
+{% block contenu %}
+<div class="entete-page"><h1><span class="accent">Élections</span> du BDE</h1></div>
+<div class="list-group">
+  {% for e in elections %}
+  <a class="list-group-item list-group-item-action py-3 d-flex flex-wrap justify-content-between align-items-center gap-2"
+     href="{% if user.est_admin %}{% url 'elections:gestion' e.pk %}{% else %}{{ e.get_absolute_url }}{% endif %}">
+    <div>
+      <div class="fw-bold">{{ e.titre }} <span class="text-body-secondary fw-normal">· {{ e.annee_universitaire }}</span></div>
+      <div class="small text-body-secondary">{{ e.phase }} · {{ e.nb_listes }} liste{{ e.nb_listes|pluralize }} validée{{ e.nb_listes|pluralize }}</div>
+    </div>
+    {% badge_election e %}
+  </a>
+  {% empty %}
+  <div class="list-group-item text-body-secondary py-4 text-center">Aucune élection.</div>
+  {% endfor %}
+</div>
+{% endblock %}

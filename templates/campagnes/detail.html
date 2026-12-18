@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% load bde_ui %}
+{% block titre %}{{ candidature.nom }}{% endblock %}
+{% block contenu %}
+<nav aria-label="Fil d'Ariane" class="small mb-2">
+  <a href="{% if user.est_admin %}{% url 'elections:gestion' election.pk %}{% else %}{{ election.get_absolute_url }}{% endif %}"><i class="bi bi-arrow-left me-1"></i>{{ election }}</a>
+</nav>
+
+<div class="card mb-4">
+  <div class="card-body p-4 d-flex flex-wrap gap-4 align-items-center">
+    {% if candidature.logo %}<img class="logo-liste grand" src="{{ candidature.logo.url }}" alt="Logo de {{ candidature.nom }}">{% else %}<span class="logo-liste grand" aria-hidden="true">{{ candidature.nom|initiales }}</span>{% endif %}
+    <div class="flex-grow-1">
+      <div class="surtitre">Liste candidate</div>
+      <h1 class="h2 fw-bold mb-1">{{ candidature.nom }}</h1>
+      {% if candidature.slogan %}<p class="fs-5 fst-italic text-body-secondary mb-0">« {{ candidature.slogan }} »</p>{% endif %}
+    </div>
+    {% if election.vote_en_cours and not gestionnaire %}
+    <a class="btn btn-primary" href="{% url 'vote:bulletin' election.pk %}"><i class="bi bi-box-arrow-in-down me-1"></i>Aller voter</a>
+    {% endif %}
+  </div>
+</div>
+
+{% if gestionnaire %}
+<div class="row g-3 mb-4">
+  {# --- Suivi de la fiche --- #}
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="fw-semibold"><i class="bi bi-card-text me-1"></i>Fiche de la liste</span>{% badge_validation candidature %}
+        </div>
+        {% if candidature.commentaire_admin %}<div class="alert alert-{% if candidature.statut == 'rejete' %}danger{% elif candidature.statut == 'valide' %}success{% else %}warning{% endif %} small py-2 mb-2"><strong>Administration :</strong> {{ candidature.commentaire_admin|linebreaksbr }}</div>{% endif %}
+        {% if est_directeur %}
+          {% if candidature.modifiable %}
+          <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-sm btn-outline-primary" href="{% url 'campagnes:modifier_fiche' candidature.pk %}"><i class="bi bi-pencil me-1"></i>Compléter la fiche</a>
+            <form method="post" action="{% url 'campagnes:soumettre_fiche' candidature.pk %}" data-confirmer="Soumettre la fiche à l'administration ? Vous ne pourrez plus la modifier, sauf si des corrections sont demandées.">
+              {% csrf_token %}<button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-send me-1"></i>Soumettre à validation</button>
+            </form>
+          </div>
+          {% elif candidature.statut == "soumis" %}<p class="small text-body-secondary mb-0">En attente de la décision de l'administration.</p>
+          {% elif not election.en_preparation %}<p class="small text-body-secondary mb-0">Le vote est ouvert : la fiche est figée.</p>
+          {% endif %}
+        {% endif %}
+        {% if form_decision_candidature and candidature.statut != "brouillon" and candidature.statut != "a_corriger" %}
+          {% url 'campagnes:decision' candidature.pk 'candidature' as url_decision %}
+          {% include "campagnes/_decision.html" with form=form_decision_candidature url=url_decision %}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {# --- Suivi du programme --- #}
+  <div class="col-md-6">
+    <div class="card h-100">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <span class="fw-semibold"><i class="bi bi-journal-text me-1"></i>Programme</span>{% badge_validation programme %}
+        </div>
+        {% if programme.commentaire_admin %}<div class="alert alert-{% if programme.statut == 'valide' %}success{% else %}warning{% endif %} small py-2 mb-2"><strong>Administration :</strong> {{ programme.commentaire_admin|linebreaksbr }}</div>{% endif %}
+        {% if est_directeur %}
+          {% if programme.modifiable %}
+          <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-sm btn-outline-primary" href="{% url 'campagnes:modifier_programme' candidature.pk %}"><i class="bi bi-pencil me-1"></i>{% if programme.statut == "a_corriger" %}Corriger{% else %}Rédiger{% endif %} le programme</a>
+            <form method="post" action="{% url 'campagnes:soumettre_programme' candidature.pk %}" data-confirmer="Soumettre le programme à l'administration ? Il ne sera visible des étudiants qu'après validation.">
+              {% csrf_token %}<button class="btn btn-sm btn-primary" type="submit"><i class="bi bi-send me-1"></i>Soumettre à validation</button>
+            </form>
+          </div>
+          {% elif programme.statut == "soumis" %}<p class="small text-body-secondary mb-0">En attente de la décision de l'administration.</p>
+          {% elif programme.est_valide %}<p class="small text-body-secondary mb-0">Validé : visible par tous les électeurs.{% if election.en_preparation %}{% else %} Figé depuis l'ouverture du vote.{% endif %}</p>
+          {% elif not election.en_preparation %}<p class="small text-body-secondary mb-0">Le vote est ouvert : le programme ne peut plus être modifié.</p>
+          {% endif %}
+        {% endif %}
+        {% if form_decision_programme and programme.statut != "brouillon" and programme.statut != "a_corriger" %}
+          {% url 'campagnes:decision' candidature.pk 'programme' as url_decision %}
+          {% include "campagnes/_decision.html" with form=form_decision_programme url=url_decision %}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Programme</span>
+        {% if gestionnaire and not programme.est_valide %}<span class="badge text-bg-light border fw-normal">Aperçu — non visible des étudiants</span>{% endif %}
+      </div>
+      <div class="card-body">
+        {% if programme_visible and programme.resume or programme_visible and axes %}
+          {% if programme.resume %}<p class="lead fs-6">{{ programme.resume|linebreaksbr }}</p>{% endif %}
+          {% for axe in axes %}
+          <div class="d-flex gap-3 mt-3">
+            <span class="pastille-num badge rounded-pill text-bg-primary align-self-start mt-1">{{ forloop.counter }}</span>
+            <div><h3 class="h6 fw-bold mb-1">{{ axe.titre }}</h3>{% if axe.description %}<p class="mb-0 text-body-secondary">{{ axe.description|linebreaksbr }}</p>{% endif %}</div>
+          </div>
+          {% endfor %}
+          {% if programme.document %}
+          <a class="btn btn-outline-primary mt-4" href="{% url 'campagnes:programme_pdf' candidature.pk %}" target="_blank" rel="noopener"><i class="bi bi-file-earmark-pdf me-1"></i>Programme complet (PDF)</a>
+          {% endif %}
+        {% elif programme_visible %}
+          <p class="text-body-secondary mb-0">Le programme n'a pas encore été rédigé.</p>
+        {% else %}
+          <p class="text-body-secondary mb-0"><i class="bi bi-hourglass me-1"></i>Le programme de cette liste n'a pas encore été validé par l'administration.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card mb-3">
+      <div class="card-header">Membres de la liste</div>
+      <ul class="list-group list-group-flush">
+        {% for m in membres %}
+        <li class="list-group-item">
+          <div class="fw-semibold">{{ m.prenom }} {{ m.nom|upper }}</div>
+          <div class="small text-body-secondary">{{ m.poste }}{% if m.filiere %} · {{ m.filiere }}{% endif %}</div>
+        </li>
+        {% empty %}
+        <li class="list-group-item small text-body-secondary">Aucun membre renseigné.</li>
+        {% endfor %}
+      </ul>
+    </div>
+    <div class="card">
+      <div class="card-header">Directeur de campagne</div>
+      <div class="card-body">
+        <div class="fw-semibold">{{ candidature.directeur.get_full_name }}</div>
+        {% if gestionnaire %}
+        <div class="small text-body-secondary">Matricule {{ candidature.directeur.matricule }}{% if candidature.directeur.email %} · {{ candidature.directeur.email }}{% endif %}</div>
+        {% if user.est_admin %}
+        <form class="mt-2" method="post" action="{% url 'comptes:reinitialiser_mot_de_passe' candidature.directeur.pk %}"
+              data-confirmer="Générer un nouveau mot de passe provisoire pour le Directeur de campagne ?">
+          {% csrf_token %}<input type="hidden" name="retour" value="{{ request.get_full_path }}">
+          <button class="btn btn-sm btn-outline-secondary" type="submit"><i class="bi bi-key me-1"></i>Nouveau mot de passe</button>
+        </form>
+        {% endif %}
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block titre %}Importer les électeurs{% endblock %}
+{% block contenu %}
+<nav aria-label="Fil d'Ariane" class="small mb-2"><a href="{% url 'elections:electeurs' election.pk %}"><i class="bi bi-arrow-left me-1"></i>Liste électorale</a></nav>
+<div class="entete-page">
+  <div class="surtitre">{{ election }}</div>
+  <h1>Importer la liste des étudiants</h1>
+  <p class="text-body-secondary mb-0">Chaque étudiant du fichier reçoit un compte (s'il n'en a pas déjà un) et est inscrit sur la liste électorale de cette élection.</p>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <form method="post" enctype="multipart/form-data" class="card" novalidate>
+      <div class="card-body p-4">
+        {% csrf_token %}
+        {{ form }}
+        <button class="btn btn-primary" type="submit"><i class="bi bi-upload me-1"></i>Importer</button>
+      </div>
+    </form>
+
+    {% if rapport %}
+    <div class="card mt-4">
+      <div class="card-header">Compte rendu de l'import</div>
+      <div class="card-body">
+        <div class="row g-3 text-center mb-2">
+          <div class="col"><div class="tuile-valeur fs-4">{{ rapport.lignes_lues }}</div><div class="tuile-libelle">Lignes lues</div></div>
+          <div class="col"><div class="tuile-valeur fs-4">{{ rapport.comptes_crees }}</div><div class="tuile-libelle">Comptes créés</div></div>
+          <div class="col"><div class="tuile-valeur fs-4">{{ rapport.comptes_mis_a_jour }}</div><div class="tuile-libelle">Comptes mis à jour</div></div>
+          <div class="col"><div class="tuile-valeur fs-4">{{ rapport.ajoutes }}</div><div class="tuile-libelle">Inscriptions ajoutées</div></div>
+        </div>
+        {% if rapport.deja_inscrits %}<p class="small text-body-secondary mb-2">{{ rapport.deja_inscrits }} étudiant{{ rapport.deja_inscrits|pluralize }} déjà inscrit{{ rapport.deja_inscrits|pluralize }} : inchangé{{ rapport.deja_inscrits|pluralize }}.</p>{% endif %}
+        {% if rapport.identifiants %}
+        <div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+          <span><i class="bi bi-key me-1"></i>{{ rapport.identifiants|length }} nouveau{{ rapport.identifiants|length|pluralize:"x" }} compte{{ rapport.identifiants|length|pluralize }} : téléchargez leurs mots de passe provisoires (une seule fois).</span>
+          <a class="btn btn-sm btn-warning" href="{% url 'elections:telecharger_identifiants' election.pk %}"><i class="bi bi-download me-1"></i>Télécharger</a>
+        </div>
+        {% endif %}
+        {% if rapport.erreurs %}
+        <h3 class="h6 fw-bold text-danger mt-3">Lignes ignorées</h3>
+        <ul class="small mb-0">
+          {% for numero, message in rapport.erreurs %}<li>Ligne {{ numero }} : {{ message }}</li>{% endfor %}
+        </ul>
+        {% endif %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-header">Format attendu</div>
+      <div class="card-body small">
+        <p>Un fichier <strong>CSV</strong> (séparateur <code>;</code> ou <code>,</code>) ou <strong>Excel (.xlsx)</strong> dont la première ligne contient les en-têtes :</p>
+        <div class="table-responsive">
+          <table class="table table-sm table-bordered mb-2">
+            <thead><tr><th>matricule</th><th>nom</th><th>prenom</th><th>email</th><th>filiere</th></tr></thead>
+            <tbody><tr><td>ETU2026001</td><td>Diallo</td><td>Awa</td><td>awa.diallo@…</td><td>Informatique</td></tr></tbody>
+          </table>
+        </div>
+        <ul class="mb-0">
+          <li><code>matricule</code> et <code>nom</code> sont obligatoires.</li>
+          <li>Un étudiant déjà connu est mis à jour sans changer son mot de passe.</li>
+          <li>Les comptes créés reçoivent un mot de passe provisoire à changer à la première connexion.</li>
+          <li>Vous pouvez importer plusieurs fichiers successivement (par filière, par exemple).</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
