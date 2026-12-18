@@ -4,11 +4,12 @@ Usage : python manage.py peupler_demo [--electeurs 40] [--reinitialiser] [--si-a
 
 --reinitialiser supprime d'abord la démonstration (bulletins, listes, inscriptions) et les comptes
 DIR00x / ETU2026xxx qui ne servent plus ailleurs, puis recrée tout avec un calendrier à jour.
---si-absente ne fait rien si la démonstration existe déjà ou si elle n'est pas autorisée ici :
-c'est la forme utilisée par build.sh à chaque déploiement.
+--si-absente ne fait rien si la démonstration n'est pas autorisée ici, et seulement vérifier le
+compte ADMINDEMO si elle existe déjà : c'est la forme utilisée par build.sh à chaque déploiement.
 
 En développement, identifiants de démonstration (publics, jamais utilisés en ligne) :
   - administrateur : matricule ADMIN, mot de passe « Admin-Demo-2026 »
+  - administration de démonstration : ADMINDEMO, même mot de passe (sans droits de super-utilisateur)
   - directeurs     : DIR001 à DIR003, mot de passe « Directeur-Demo-2026 »
   - étudiants      : ETU2026001…, mot de passe « Etudiant-Demo-2026 »
 Sur le site en ligne, tous ces comptes reçoivent le mot de passe privé DEMO_MOT_DE_PASSE
@@ -44,7 +45,11 @@ class Command(BaseCommand):
                 self.stdout.write("Démonstration non chargée : DEMO_MOT_DE_PASSE n'est pas défini.")
                 return
             if demo.demo_existe():
-                self.stdout.write("Démonstration déjà présente : rien à faire.")
+                try:
+                    cree = demo.assurer_admin_demo()
+                except demo.DemoIndisponible as erreur:
+                    raise CommandError(str(erreur)) from erreur
+                self.stdout.write("Démonstration déjà présente." + (" Compte ADMINDEMO créé." if cree else ""))
                 return
         try:
             resume = demo.creer_demo(
@@ -56,14 +61,16 @@ class Command(BaseCommand):
 
         self.stdout.write(self.style.SUCCESS("Données de démonstration créées."))
         if resume["en_ligne"]:
-            self.stdout.write("  Comptes DIR001 à DIR003 et ETU2026001… : mot de passe DEMO_MOT_DE_PASSE.")
+            self.stdout.write(
+                "  Comptes ADMINDEMO, DIR001 à DIR003 et ETU2026001… : mot de passe DEMO_MOT_DE_PASSE."
+            )
             if resume["admin_cree"]:
                 self.stdout.write("  Compte ADMIN créé, avec le même mot de passe.")
             else:
                 self.stdout.write("  Compte ADMIN existant : il garde son mot de passe.")
         else:
             mdp = resume["mots_de_passe"]
-            self.stdout.write(f"  Administrateur : ADMIN / {mdp['admin']}")
+            self.stdout.write(f"  Administrateur : ADMIN ou ADMINDEMO / {mdp['admin']}")
             self.stdout.write(f"  Directeurs     : DIR001 à DIR003 / {mdp['directeur']}")
             self.stdout.write(f"  Étudiants      : ETU2026001 à ETU2026{resume['nb_etudiants']:03d} / {mdp['etudiant']}")
         self.stdout.write(f"  Plage de vote : jusqu'au {timezone.localtime(resume['fin_vote']):%d/%m/%Y %H:%M}.")

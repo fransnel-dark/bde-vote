@@ -16,7 +16,7 @@ Toutes les fonctionnalités du dossier `BDE-Vote_dossier_simplifie.pdf` existent
 - les 6 modèles ;
 - les 5 applications ;
 - les 6 règles de sécurité ;
-- 68 tests automatiques, réussis sous Python 3.12 et 3.14.
+- 71 tests automatiques, réussis sous Python 3.12 et 3.14.
 
 Une **première version** existe aussi pour tout ce qui accompagne le code :
 
@@ -74,7 +74,7 @@ copy .env.example .env
 .\.venv\Scripts\python.exe manage.py test
 ```
 
-Le résultat doit être `Ran 68 tests … OK` (le nombre augmentera quand on ajoutera des tests). Si
+Le résultat doit être `Ran 71 tests … OK` (le nombre augmentera quand on ajoutera des tests). Si
 c'est le cas, votre projet se comporte exactement comme celui des autres.
 
 ### Lancer le site
@@ -84,6 +84,17 @@ c'est le cas, votre projet se comporte exactement comme celui des autres.
 ```
 
 Ouvrez ensuite <http://127.0.0.1:8000/>. Les comptes de démonstration sont dans le `README.md`.
+
+Sur le site en ligne (<https://bde-vote.onrender.com>), les comptes de démonstration utilisent tous
+le même mot de passe privé, transmis en message privé (jamais dans Trello ni sur GitHub) :
+
+| Rôle | Matricule |
+|---|---|
+| Administration | `ADMINDEMO` |
+| Directeurs de campagne (élection en cours) | `DIR001` (Ensemble pour le Campus), `DIR002` (Cap Avenir), `DIR003` (Les Éclaireurs) |
+| Étudiants | `ETU2026001` à `ETU2026040` |
+
+Le compte `ADMIN` reste personnel : son mot de passe n'est pas celui de la démonstration.
 
 **À savoir**
 
@@ -214,9 +225,9 @@ démo, cliquez sur **Réinitialiser la démonstration** en bas du tableau de bor
 
 ### Scénario pour voir toutes les options (démo de soutenance)
 
-1. **ADMIN** : ouvrez l'élection, cliquez sur **Gérer**, validez la liste « Les Éclaireurs », puis cliquez sur **Ouvrir le vote**.
+1. **ADMINDEMO** (ou **ADMIN** en local) : ouvrez l'élection, cliquez sur **Gérer**, validez la liste « Les Éclaireurs », puis cliquez sur **Ouvrir le vote**.
 2. **ETU2026001** : cliquez sur **Voter**, choisissez une liste, puis **confirmez**. Revenez sur le bulletin : le site refuse un second vote.
-3. **ADMIN** : consultez la **Participation**, cliquez sur **Clôturer le vote** puis sur **Publier les résultats**, et ouvrez le **procès-verbal** et les exports.
+3. **ADMINDEMO** : consultez la **Participation**, cliquez sur **Clôturer le vote** puis sur **Publier les résultats**, et ouvrez le **procès-verbal** et les exports.
 4. **ETU2026001** : consultez les **résultats publiés**.
 5. Les résultats complets d'un scrutin terminé sont aussi visibles tout de suite dans l'élection de l'année précédente.
 6. Pour recommencer : bouton **Réinitialiser la démonstration**, ou `peupler_demo --reinitialiser`.

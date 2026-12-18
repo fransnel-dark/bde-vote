@@ -44,6 +44,7 @@ Ouvrez ensuite <http://127.0.0.1:8000/>.
 | Rôle | Matricule | Mot de passe |
 |---|---|---|
 | Administrateur | `ADMIN` | `Admin-Demo-2026` |
+| Administration de démonstration | `ADMINDEMO` | `Admin-Demo-2026` |
 | Directeurs de campagne | `DIR001` à `DIR003` | `Directeur-Demo-2026` |
 | Étudiants | `ETU2026001` à `ETU2026040` | `Etudiant-Demo-2026` |
 
@@ -69,6 +70,12 @@ démonstration n'y existe que si la variable `DEMO_MOT_DE_PASSE` est définie (1
 moins) : tous les comptes de démonstration reçoivent alors ce mot de passe privé. `build.sh` la
 charge au déploiement si elle n'existe pas encore, et le bouton du tableau de bord la réinitialise
 avant une présentation. Sans cette variable, ni la commande ni le bouton ne la créent.
+
+Le compte `ADMIN` du site en ligne garde toujours son propre mot de passe. Pour parcourir l'espace
+administration sans le connaître, l'équipe utilise `ADMINDEMO` : un administrateur de l'application
+sans droits de super-utilisateur, qui reçoit le mot de passe de démonstration. Il ne peut pas
+réinitialiser le mot de passe d'un autre administrateur, et la réinitialisation de la démo le
+conserve (on peut donc cliquer sur le bouton avec ce compte sans être déconnecté).
 
 ### Captures d'écran
 
@@ -177,7 +184,7 @@ accès à Internet pour s'afficher avec la bonne typographie.
 .\.venv\Scripts\python.exe manage.py test
 ```
 
-Résultat attendu : `Ran 68 tests … OK`, sous Python 3.12 (version du dossier) comme sous 3.14.
+Résultat attendu : `Ran 71 tests … OK`, sous Python 3.12 (version du dossier) comme sous 3.14.
 
 Les tests couvrent notamment : le vote unique, le refus hors plage horaire ou pour un non-inscrit,
 l'absence de lien entre bulletin et électeur, la visibilité des programmes et des résultats,

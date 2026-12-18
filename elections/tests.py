@@ -176,6 +176,55 @@ class DemoTests(TestCase):
         passee = Election.objects.get(titre__startswith="[Démo]", statut=Election.Statut.PUBLIE)
         self.assertEqual(passee.bulletins.count(), passee.inscriptions.filter(a_vote=True).count())
 
+    @override_settings(DEBUG=False, DEMO_MOT_DE_PASSE="Secret-Demo-123")
+    def test_admin_demo_sans_droits_sur_le_compte_admin(self):
+        from io import StringIO
+
+        from django.core.management import call_command
+
+        admin = Utilisateur.objects.create_superuser(matricule="ADMIN", password="Mot-De-Passe-Perso-9")
+        call_command("peupler_demo", "--electeurs", "5", "--sans-fichiers", stdout=StringIO())
+        admin.refresh_from_db()
+        self.assertTrue(admin.check_password("Mot-De-Passe-Perso-9"))
+
+        admin_demo = Utilisateur.objects.get(matricule="ADMINDEMO")
+        self.assertTrue(admin_demo.check_password("Secret-Demo-123"))
+        self.assertTrue(admin_demo.est_admin)
+        self.assertFalse(admin_demo.is_superuser or admin_demo.is_staff)
+        # Il voit l'espace administration, mais ne peut pas prendre la main sur le compte ADMIN.
+        self.assertTrue(self.client.login(matricule="ADMINDEMO", password="Secret-Demo-123"))
+        reponse = self.client.post(reverse("comptes:reinitialiser_mot_de_passe", args=[admin.pk]))
+        self.assertEqual(reponse.status_code, 403)
+        admin.refresh_from_db()
+        self.assertTrue(admin.check_password("Mot-De-Passe-Perso-9"))
+
+    @override_settings(DEBUG=False, DEMO_MOT_DE_PASSE="Secret-Demo-123")
+    def test_admin_demo_reste_connecte_apres_reinitialisation(self):
+        from io import StringIO
+
+        from django.core.management import call_command
+
+        call_command("peupler_demo", "--electeurs", "5", "--sans-fichiers", stdout=StringIO())
+        self.assertTrue(self.client.login(matricule="ADMINDEMO", password="Secret-Demo-123"))
+        with self.settings(MEDIA_ROOT=self.dossier_temporaire(), PRIVATE_MEDIA_ROOT=self.dossier_temporaire()):
+            reponse = self.client.post(reverse("elections:reinitialiser_demo"))
+        self.assertRedirects(reponse, reverse("accueil"))
+        self.assertEqual(self.client.get(reverse("accueil")).wsgi_request.user.matricule, "ADMINDEMO")
+        self.assertEqual(Election.objects.filter(titre__startswith="[Démo]").count(), 2)
+
+    @override_settings(DEBUG=False, DEMO_MOT_DE_PASSE="Secret-Demo-123")
+    def test_deploiement_recree_le_compte_admin_demo(self):
+        from io import StringIO
+
+        from django.core.management import call_command
+
+        call_command("peupler_demo", "--electeurs", "5", "--sans-fichiers", stdout=StringIO())
+        Utilisateur.objects.filter(matricule="ADMINDEMO").delete()
+        # Démo déjà présente : le déploiement suivant remet seulement le compte ADMINDEMO.
+        call_command("peupler_demo", "--si-absente", stdout=StringIO())
+        self.assertTrue(Utilisateur.objects.get(matricule="ADMINDEMO").check_password("Secret-Demo-123"))
+        self.assertEqual(Election.objects.filter(titre__startswith="[Démo]").count(), 2)
+
     @override_settings(DEBUG=False, DEMO_MOT_DE_PASSE="")
     def test_bouton_de_demo_absent_en_ligne_sans_mot_de_passe(self):
         admin = creer_utilisateur("ADM1", role=Utilisateur.Role.ADMIN)

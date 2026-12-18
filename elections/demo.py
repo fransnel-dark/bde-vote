@@ -7,6 +7,9 @@ tableau de bord de l'administrateur.
 - En ligne (DEBUG désactivé), la démonstration n'existe que si la variable d'environnement
   DEMO_MOT_DE_PASSE est définie : tous les comptes de démonstration reçoivent alors ce mot de
   passe privé. Les mots de passe publics ne sont jamais utilisés sur le site en ligne.
+- Le compte ADMINDEMO (administrateur sans droits de super-utilisateur) reçoit le même mot de passe
+  que les autres comptes de démonstration : l'équipe peut ainsi parcourir l'espace administration
+  sans connaître le mot de passe du compte ADMIN, qui n'est jamais modifié.
 
 Contenu :
   - « [Démo] Élection du Bureau des Étudiants » (année en cours) : en préparation, trois listes
@@ -31,6 +34,7 @@ from vote.models import Bulletin
 from .models import Election, InscriptionElectorale
 
 PREFIXE = "[Démo]"
+MATRICULE_ADMIN_DEMO = "ADMINDEMO"
 MDP_ADMIN = "Admin-Demo-2026"
 MDP_DIRECTEUR = "Directeur-Demo-2026"
 MDP_ETUDIANT = "Etudiant-Demo-2026"
@@ -149,8 +153,50 @@ def demo_existe():
     return elections_demo().exists()
 
 
+def verifier_autorisation():
+    """Lève DemoIndisponible si la démonstration ne peut pas être créée dans cet environnement."""
+    if not demo_autorisee():
+        raise DemoIndisponible(
+            "Site en ligne : définissez la variable d'environnement DEMO_MOT_DE_PASSE pour créer la "
+            "démonstration. Les mots de passe publics de développement ne sont jamais utilisés en ligne."
+        )
+    if not settings.DEBUG and len(mot_de_passe_en_ligne()) < LONGUEUR_MIN_EN_LIGNE:
+        raise DemoIndisponible(
+            f"DEMO_MOT_DE_PASSE doit contenir au moins {LONGUEUR_MIN_EN_LIGNE} caractères."
+        )
+
+
+def assurer_admin_demo():
+    """Crée ou remet en état le compte ADMINDEMO. Renvoie True s'il vient d'être créé.
+
+    C'est un administrateur de l'application sans droits de super-utilisateur : il montre tout
+    l'espace administration avec le mot de passe de démonstration, sans partager celui du compte
+    ADMIN, et il ne peut pas réinitialiser le mot de passe d'un autre administrateur.
+    La réinitialisation de la démonstration ne le supprime jamais. Son mot de passe n'est réécrit
+    que s'il a changé : sinon, la personne qui réinitialise la démo avec ce compte serait déconnectée.
+    """
+    verifier_autorisation()
+    mot_de_passe = mots_de_passe()["admin"]
+    compte, cree = Utilisateur.objects.get_or_create(
+        matricule=MATRICULE_ADMIN_DEMO,
+        defaults={"first_name": "Administration", "last_name": "Démonstration"},
+    )
+    if cree or not compte.check_password(mot_de_passe):
+        compte.set_password(mot_de_passe)
+    compte.role = Utilisateur.Role.ADMIN
+    compte.is_active = True
+    compte.is_staff = False
+    compte.is_superuser = False
+    compte.mot_de_passe_provisoire = False
+    compte.save()
+    return cree
+
+
 def supprimer_demo():
-    """Supprime les élections de démonstration et les comptes DIR00x / ETU2026xxx devenus inutiles."""
+    """Supprime les élections de démonstration et les comptes DIR00x / ETU2026xxx devenus inutiles.
+
+    Le compte ADMINDEMO est conservé : il peut être celui qui réinitialise la démonstration.
+    """
     elections = elections_demo()
     for candidature in Candidature.objects.filter(election__in=elections).select_related("programme"):
         if candidature.logo:
@@ -210,15 +256,7 @@ def _creer_liste(election, donnees, directeur, statut, statut_programme, hasard,
 @transaction.atomic
 def creer_demo(electeurs=40, reinitialiser=False, avec_fichiers=True):
     """Crée la démonstration. Renvoie un résumé (comptes, plage de vote, avertissements)."""
-    if not demo_autorisee():
-        raise DemoIndisponible(
-            "Site en ligne : définissez la variable d'environnement DEMO_MOT_DE_PASSE pour créer la "
-            "démonstration. Les mots de passe publics de développement ne sont jamais utilisés en ligne."
-        )
-    if not settings.DEBUG and len(mot_de_passe_en_ligne()) < LONGUEUR_MIN_EN_LIGNE:
-        raise DemoIndisponible(
-            f"DEMO_MOT_DE_PASSE doit contenir au moins {LONGUEUR_MIN_EN_LIGNE} caractères."
-        )
+    verifier_autorisation()
     if reinitialiser:
         supprimer_demo()
     elif demo_existe():
@@ -239,6 +277,7 @@ def creer_demo(electeurs=40, reinitialiser=False, avec_fichiers=True):
         admin = Utilisateur.objects.create_superuser(
             matricule="ADMIN", password=mdp["admin"], last_name="Administration", first_name="BDE",
         )
+    assurer_admin_demo()
 
     etudiants = Utilisateur.objects.bulk_create([
         Utilisateur(
