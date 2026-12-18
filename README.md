@@ -114,10 +114,10 @@ et `exemples/etudiants_exemple.xlsx`.
 | Règle | Implémentation |
 |---|---|
 | Seuls les inscrits votent | `InscriptionElectorale` (élection × électeur) est vérifiée à chaque vote (`vote/services.py`). |
-| Un seul vote, définitif | L'émargement passe `a_vote` de faux à vrai par une mise à jour conditionnelle, dans la même transaction que le dépôt du bulletin. Deux requêtes simultanées ne peuvent pas réussir toutes les deux. |
+| Un seul vote, définitif | L'émargement passe `a_vote` de faux à vrai par une mise à jour conditionnelle, dans la même transaction que le dépôt du bulletin. Deux requêtes simultanées ne peuvent pas réussir toutes les deux. Un vote qui arrive pendant la clôture est refusé. |
 | Vote limité à la plage horaire | Le vote exige le statut « Vote ouvert » **et** `debut_vote ≤ maintenant ≤ fin_vote`. |
 | Programme visible seulement après validation, figé une fois le vote ouvert | Le statut de validation est contrôlé à l'affichage et pour le PDF. Le PDF est stocké hors de `media/` et servi par une vue qui vérifie les droits. Toute modification est refusée hors de la phase « En préparation ». |
-| Vote secret | `Bulletin` n'a **aucun lien** vers l'électeur ni **aucune date**, et son identifiant est un UUID aléatoire. L'émargement ne garde pas non plus d'heure de vote. On ne peut donc pas rapprocher l'ordre des bulletins de celui des votants. Le choix ne passe jamais par l'URL, la session ou les messages. Les bulletins ne sont pas exposés dans l'admin Django. |
+| Vote secret | `Bulletin` n'a **aucun lien** vers l'électeur ni **aucune date**, et son identifiant est un UUID aléatoire. L'émargement ne garde pas non plus d'heure de vote. À la clôture, l'urne est brassée : les bulletins sont recréés dans un ordre aléatoire et toutes les lignes de l'élection prennent le même numéro de transaction, pour qu'un accès direct à PostgreSQL ne permette plus de relier un bulletin à un votant. Le choix ne passe jamais par l'URL, la session ou les messages. Les bulletins ne sont pas exposés dans l'admin Django. |
 | Aucun résultat avant la clôture | Le dépouillement n'est accessible (même à l'administrateur) qu'après la clôture. Les étudiants ne le voient qu'après la publication. Avant, l'administration ne voit que la participation, c'est-à-dire qui a voté et jamais pour qui. |
 
 Le procès-verbal et la page de résultats affichent un contrôle d'intégrité : le nombre de bulletins
@@ -185,7 +185,7 @@ accès à Internet pour s'afficher avec la bonne typographie.
 .\.venv\Scripts\python.exe manage.py test
 ```
 
-Résultat attendu : `Ran 71 tests … OK`, sous Python 3.12 (version du dossier) comme sous 3.14.
+Résultat attendu : `Ran 73 tests … OK`, sous Python 3.12 (version du dossier) comme sous 3.14.
 
 Les tests couvrent notamment : le vote unique, le refus hors plage horaire ou pour un non-inscrit,
 l'absence de lien entre bulletin et électeur, la visibilité des programmes et des résultats,

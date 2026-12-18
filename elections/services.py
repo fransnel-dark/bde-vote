@@ -1,8 +1,9 @@
 """Cycle de vie d'une élection : inscription des électeurs, ouverture, clôture, publication."""
-from django.db import transaction
+from django.db import connection, transaction
 from django.utils import timezone
 
 from campagnes.models import StatutValidation
+from vote.services import brasser_l_urne, nettoyer_l_urne
 
 from .models import Election, InscriptionElectorale
 
@@ -50,7 +51,14 @@ def controles_ouverture(election):
 
 
 def _verrouiller(election):
-    return Election.objects.select_for_update().get(pk=election.pk)
+    """Verrouille la ligne de l'élection jusqu'à la fin de la transaction.
+
+    PostgreSQL : SELECT … FOR NO KEY UPDATE. Deux changements d'état s'attendent, mais un vote en
+    cours peut encore vérifier la clé étrangère de son bulletin vers l'élection : sans cela, le vote
+    et la clôture s'attendraient l'un l'autre (interblocage).
+    """
+    no_key = connection.features.has_select_for_no_key_update
+    return Election.objects.select_for_update(no_key=no_key).get(pk=election.pk)
 
 
 def ouvrir_vote(election):
@@ -75,6 +83,7 @@ def cloturer_vote(election):
         election.statut = Election.Statut.CLOS
         election.clos_le = timezone.now()
         election.save(update_fields=["statut", "clos_le"])
+        brasser_l_urne(election)
     return election
 
 
@@ -86,4 +95,5 @@ def publier_resultats(election):
         election.statut = Election.Statut.PUBLIE
         election.publie_le = timezone.now()
         election.save(update_fields=["statut", "publie_le"])
+        nettoyer_l_urne()
     return election

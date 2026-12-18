@@ -66,8 +66,8 @@ l'utilisateur. La vue l'attrape et l'affiche dans un bandeau :
 
 | Exception | Fichier | Exemple de message |
 |---|---|---|
-| `VoteImpossible` | [vote/services.py](vote/services.py#L12-L13) | « Vous avez déjà voté pour cette élection. » |
-| `TransitionImpossible` | [elections/services.py](elections/services.py#L10-L11) | « Aucune liste candidate n'a été validée. » |
+| `VoteImpossible` | [vote/services.py](vote/services.py#L18-L19) | « Vous avez déjà voté pour cette élection. » |
+| `TransitionImpossible` | [elections/services.py](elections/services.py#L11-L12) | « Aucune liste candidate n'a été validée. » |
 | `ActionImpossible` | [campagnes/services.py](campagnes/services.py#L12-L13) | « Un programme ne se rejette pas : demandez des corrections. » |
 | `ErreurFichier` | [comptes/services.py](comptes/services.py#L74-L75) | « Colonnes obligatoires absentes : matricule. » |
 
@@ -160,19 +160,19 @@ s'enchaînent.
    - [`election_visible_ou_404`](elections/views.py#L25-L38) : un étudiant ne voit que les élections
      où il est inscrit. Pour les autres, il reçoit une erreur 404 : on ne lui révèle même pas
      qu'elles existent ;
-   - [`verifier_droit_de_vote`](vote/services.py#L25-L38) contrôle quatre points : inscrit,
+   - [`verifier_droit_de_vote`](vote/services.py#L31-L44) contrôle quatre points : inscrit,
      pas encore voté, statut « Vote ouvert », dans la plage horaire ;
    - la page `templates/vote/bulletin.html` affiche les seules listes validées, plus le vote blanc.
-3. **POST du choix**, toujours dans la vue `bulletin`. [`resoudre_choix`](vote/services.py#L41-L48)
+3. **POST du choix**, toujours dans la vue `bulletin`. [`resoudre_choix`](vote/services.py#L47-L54)
    vérifie que le choix est une liste validée **de cette élection**, ou le vote blanc. Rien n'est
    encore enregistré : la page de confirmation renvoie le choix dans un champ caché du formulaire.
 4. **POST `/vote/12/confirmer/`**. La vue [`confirmer`](vote/views.py#L49-L60) n'accepte que le
    POST (`@require_POST`) : on ne peut pas faire voter quelqu'un avec un simple lien. Elle vérifie
    le choix une seconde fois, puis appelle `enregistrer_vote`.
-5. [`enregistrer_vote`](vote/services.py#L51-L71) travaille dans **une seule transaction**. Il
+5. [`enregistrer_vote`](vote/services.py#L57-L82) travaille dans **une seule transaction**. Il
    relit l'élection, qui a pu être clôturée entre-temps, puis revérifie le droit de vote. Il émarge
-   ensuite l'électeur par une mise à jour conditionnelle et dépose le bulletin. Le détail est en
-   section 5.
+   ensuite l'électeur par une mise à jour conditionnelle, vérifie que le vote n'a pas été clôturé
+   pendant ce temps, et dépose le bulletin. Le détail est en sections 3.7 et 5.
 6. **Redirection vers `/vote/12/a-vote/`** ([`a_vote`](vote/views.py#L63-L70)). La page confirme le
    vote sans rappeler le choix. Rediriger après un POST évite qu'un rafraîchissement de la page
    renvoie le formulaire.
@@ -189,7 +189,7 @@ vient pas du site lui-même : un autre site ne peut pas faire voter un étudiant
 ### 3.1 Du modèle Python à la table
 
 Avec l'**ORM** de Django, on écrit des classes Python et Django génère le SQL. Voici le modèle
-[`Bulletin`](vote/models.py#L9-L34) :
+[`Bulletin`](vote/models.py#L9-L35) :
 
 ```python
 class Bulletin(models.Model):
@@ -362,7 +362,7 @@ Pourquoi PostgreSQL en production :
 - c'est la base demandée par le dossier ;
 - elle supporte beaucoup de connexions et d'écritures simultanées, alors que SQLite verrouille tout
   le fichier à chaque écriture ;
-- elle sait verrouiller une seule ligne (`SELECT … FOR UPDATE`, section 3.7) ;
+- elle sait verrouiller une seule ligne (`SELECT … FOR NO KEY UPDATE`, section 3.7) ;
 - elle a de vrais types : `uuid`, `timestamptz` (date avec fuseau horaire), `boolean` ;
 - l'hébergeur (Supabase) la sauvegarde et la surveille.
 
@@ -408,7 +408,7 @@ gardée.
 
 Deux techniques protègent contre les requêtes **simultanées** :
 
-**1. La mise à jour conditionnelle (le vote).** [vote/services.py](vote/services.py#L66-L70)
+**1. La mise à jour conditionnelle (le vote).** [vote/services.py](vote/services.py#L72-L76)
 produit ce SQL :
 
 ```sql
@@ -428,16 +428,33 @@ passent `verifier_droit_de_vote`, car `a_vote` est encore faux.
 5. Le code voit 0 au lieu de 1, lève `VoteImpossible`, et la transaction de B est annulée : pas de
    second bulletin.
 
-**2. Le verrou de ligne (les changements d'état).** [`_verrouiller`](elections/services.py#L52-L53)
-utilise `select_for_update()`, c'est-à-dire `SELECT … FOR UPDATE` : la ligne de l'élection reste
-verrouillée jusqu'à la fin de la transaction. Si deux administrateurs cliquent sur « Clôturer » en
-même temps, le second attend, puis voit le statut « clos » et reçoit « Seul un vote ouvert peut être
-clôturé ».
+**2. Le verrou de ligne (les changements d'état).** [`_verrouiller`](elections/services.py#L53-L61)
+utilise `select_for_update(no_key=True)`, c'est-à-dire `SELECT … FOR NO KEY UPDATE` : la ligne de
+l'élection reste verrouillée jusqu'à la fin de la transaction. Si deux administrateurs cliquent sur
+« Clôturer » en même temps, le second attend, puis voit le statut « clos » et reçoit « Seul un vote
+ouvert peut être clôturé ».
 
-Pourquoi le vote ne verrouille-t-il pas l'élection ? Tous les électeurs s'attendraient les uns les
-autres. Conséquence : un vote commencé quelques millisecondes avant la clôture peut se terminer
-juste après, comme un électeur déjà dans l'isoloir quand le bureau ferme. Les comptes restent
-justes, car l'émargement et le bulletin sont toujours enregistrés ensemble.
+Pourquoi « NO KEY » ? Quand un vote valide sa transaction, PostgreSQL vérifie que l'élection de son
+bulletin existe (la clé étrangère `election_id`). Il pose pour cela un petit verrou de partage sur
+la ligne de l'élection. `FOR NO KEY UPDATE` bloque les autres changements d'état, mais laisse passer
+cette vérification. Avec un `FOR UPDATE` complet, le vote attendrait la clôture, qui attend
+elle-même le vote (point 3) : les deux transactions s'attendraient l'une l'autre. C'est un
+**interblocage**, et PostgreSQL annule l'une des deux. Nous l'avons constaté sur un vrai PostgreSQL :
+le votant recevait une erreur.
+
+**3. La clôture et les votes en cours.** Le vote ne verrouille pas l'élection : sinon, tous les
+électeurs s'attendraient les uns les autres. Mais la clôture réécrit toutes les lignes d'émargement
+de l'élection (le brassage de l'urne, section 5.4), et chaque vote en cours verrouille sa propre
+ligne d'émargement. Deux cas :
+
+- le vote a déjà émargé quand la clôture commence : la clôture l'attend, puis le compte. C'est
+  l'électeur déjà dans l'isoloir quand le bureau ferme ;
+- le vote arrive pendant la clôture : il attend qu'elle se termine, vérifie une dernière fois le
+  statut ([L80-L81](vote/services.py#L80-L81)), et il est refusé : « Le vote vient d'être
+  clôturé ».
+
+Aucun bulletin n'entre donc dans l'urne après le brassage. Les comptes restent justes, car
+l'émargement et le bulletin sont toujours enregistrés ensemble.
 
 Avec SQLite, il n'y a pas de verrou de ligne : SQLite bloque toute la base pendant une écriture et
 ignore `select_for_update()`. Le résultat est le même, mais sans parallélisme.
@@ -583,7 +600,7 @@ flowchart LR
    signalée dans le rapport et ignorée, les autres sont importées. Un nouveau compte reçoit un mot
    de passe provisoire. Un compte existant est mis à jour, mais garde son mot de passe et son rôle.
    Un matricule d'administrateur est ignoré ([L204-L208](comptes/services.py#L204-L208)).
-3. [`inscrire_electeurs`](elections/services.py#L14-L24) ajoute tous les comptes en une requête
+3. [`inscrire_electeurs`](elections/services.py#L15-L25) ajoute tous les comptes en une requête
    (`bulk_create`). `ignore_conflicts` et la contrainte d'unicité évitent les doublons : réimporter
    le même fichier n'inscrit personne deux fois.
 
@@ -660,11 +677,11 @@ Applications : `elections`, `vote`.
 ![États de l'élection](docs/diagrammes/4-etats-election.png)
 
 - L'élection avance dans un seul sens. Chaque transition est une fonction de
-  [elections/services.py](elections/services.py#L56-L89) : elle verrouille la ligne, vérifie le
-  statut de départ, change le statut et note l'heure.
+  [elections/services.py](elections/services.py#L64-L99) : elle verrouille la ligne, vérifie le
+  statut de départ, change le statut et note l'heure. La clôture brasse aussi l'urne (section 5.4).
 - Les boutons appellent les vues par POST. La fonction [`_transition`](elections/views.py#L237-L245)
   affiche le message de réussite ou l'erreur.
-- Avant l'ouverture, [`controles_ouverture`](elections/services.py#L27-L49) distingue :
+- Avant l'ouverture, [`controles_ouverture`](elections/services.py#L28-L50) distingue :
   - les points **bloquants** : aucun électeur inscrit, aucune liste validée, date de fermeture déjà
     passée ;
   - les **avertissements** : une liste non validée n'apparaîtra pas sur le bulletin, un programme
@@ -695,10 +712,10 @@ calculé par un `GROUP BY` : jamais les choix.
 
 Trois mesures :
 
-1. **Le bulletin n'a aucun lien avec l'électeur** ([vote/models.py](vote/models.py#L9-L34)). Il ne
+1. **Le bulletin n'a aucun lien avec l'électeur** ([vote/models.py](vote/models.py#L9-L35)). Il ne
    contient que l'élection et la liste choisie : NULL pour un vote blanc. Pas d'électeur, pas de
    date.
-2. **Un identifiant aléatoire** ([L18](vote/models.py#L18)). Avec un numéro qui s'incrémente
+2. **Un identifiant aléatoire** ([L19](vote/models.py#L19)). Avec un numéro qui s'incrémente
    (1, 2, 3…), l'ordre des bulletins donnerait l'ordre de passage des votants. Un UUID version 4
    contient 122 bits tirés au hasard : il ne dit rien de l'ordre.
 3. **Le choix ne sort jamais du formulaire.** Il ne passe ni par l'adresse (elle apparaît dans
@@ -710,29 +727,48 @@ De plus, les bulletins ne sont pas présentés dans l'interface technique de Dja
 
 Les tests le vérifient : `test_le_bulletin_ne_contient_aucun_lien_vers_l_electeur` parcourt les
 champs du modèle, et `test_l_identifiant_du_bulletin_est_aleatoire`,
-`test_l_emargement_ne_contient_pas_de_date_de_vote`, `test_l_etape_de_confirmation_n_enregistre_rien`
-et `test_page_a_vote_ne_revele_pas_le_choix` complètent le contrôle.
+`test_l_emargement_ne_contient_pas_de_date_de_vote`, `test_l_etape_de_confirmation_n_enregistre_rien`,
+`test_page_a_vote_ne_revele_pas_le_choix` et `test_la_cloture_brasse_l_urne_sans_changer_les_voix`
+complètent le contrôle.
 
-> **Limite à connaître : l'accès direct à la base.** Dans l'application, personne ne peut relier
-> un bulletin à un électeur, pas même l'administrateur. Mais PostgreSQL inscrit dans chaque ligne,
-> dans une colonne cachée nommée `xmin`, le numéro de la transaction qui l'a écrite. L'émargement et
-> le bulletin d'un même vote sont écrits dans la même transaction : ils portent le même numéro. Une
-> personne qui a un accès direct à la base, c'est-à-dire le compte Supabase, pourrait donc les
-> rapprocher avec une requête SQL. Elle pourrait aussi observer la base en direct pendant le vote.
+**À la clôture, le brassage de l'urne.** PostgreSQL inscrit dans chaque ligne, dans une
+colonne cachée nommée `xmin`, le numéro de la transaction qui l'a écrite. Pendant le vote,
+l'émargement et le bulletin d'un même vote sont écrits dans la même transaction : ils portent le
+même numéro. Une personne qui a un accès direct à la base, c'est-à-dire le compte Supabase, pourrait
+donc les rapprocher avec une requête SQL. Dans l'application, personne ne le peut, pas même
+l'administrateur.
+
+C'est pourquoi la clôture brasse l'urne, comme on mélange les bulletins avant le dépouillement
+([`brasser_l_urne`](vote/services.py#L85-L107)) :
+
+1. toutes les lignes d'émargement de l'élection sont réécrites : elles prennent le numéro de la
+   transaction de clôture ;
+2. les bulletins sont recréés dans un ordre aléatoire, avec de nouveaux identifiants : ils portent
+   eux aussi ce numéro ;
+3. une fois la clôture validée, `VACUUM` efface les anciennes versions des lignes, que PostgreSQL
+   garde sinon sur le disque. Le nettoyage est refait à la publication des résultats
+   ([`nettoyer_l_urne`](vote/services.py#L110-L130)).
+
+Le nombre de voix de chaque liste ne change pas. Tout se passe dans la transaction de clôture : si
+une étape échoue, la clôture est annulée et l'urne reste telle quelle. Nous l'avons vérifié sur un
+vrai PostgreSQL : avant la clôture, la colonne `xmin` reliait chacun des 20 votants de l'essai à son
+bulletin ; après, les 30 émargements et les 21 bulletins portaient le même numéro.
+
+> **Ce qui reste à savoir.** Pendant le vote, le rapprochement reste possible pour qui observe la
+> base en direct. Les sauvegardes faites par Supabase pendant le vote gardent aussi ces numéros.
 >
-> **Réponse au jury.** Le secret est garanti au niveau de l'application et du modèle de données.
-> L'accès direct à la base doit être réservé à une personne de confiance, comme la clé de l'urne.
-> Amélioration possible : à la clôture, réécrire en une fois toutes les lignes de l'élection, pour
-> qu'elles portent toutes le même numéro de transaction. Pour un scrutin officiel, un vote chiffré
-> (chiffrement homomorphe, réseaux de mélange) supprimerait ce besoin de confiance.
+> **Réponse au jury.** Le secret est garanti dans l'application. L'accès direct à la base doit être
+> réservé à une personne de confiance, comme la clé de l'urne, et la clôture efface la
+> correspondance. Pour un scrutin officiel, un vote chiffré (chiffrement homomorphe, réseaux de
+> mélange) supprimerait ce besoin de confiance.
 
 ### 5.5 Le vote unique
 
 Trois niveaux de défense :
 
-1. [`verifier_droit_de_vote`](vote/services.py#L30-L31) refuse un étudiant qui a déjà voté, avec un
+1. [`verifier_droit_de_vote`](vote/services.py#L36-L37) refuse un étudiant qui a déjà voté, avec un
    message clair.
-2. La mise à jour conditionnelle, dans la transaction ([L66-L70](vote/services.py#L66-L70)), règle
+2. La mise à jour conditionnelle, dans la transaction ([L72-L76](vote/services.py#L72-L76)), règle
    le cas des requêtes simultanées (section 3.7).
 3. La contrainte `UNIQUE (election_id, electeur_id)` : un étudiant n'a qu'une ligne d'émargement par
    élection, donc qu'un seul « droit de vote ».
@@ -756,8 +792,8 @@ pas une exigence du dossier : c'est un outil de présentation.
 
 ### Tests de la partie B
 
-[elections/tests.py](elections/tests.py), 22 tests, et [vote/tests.py](vote/tests.py), 16 tests. Par
-exemple : `test_cycle_complet`, `test_ouverture_impossible_sans_electeurs_ni_liste_validee`,
+[elections/tests.py](elections/tests.py), 22 tests, et [vote/tests.py](vote/tests.py), 18 tests. Par
+exemple : `test_cycle_complet`, `test_un_vote_retenu_par_la_cloture_est_refuse`, `test_ouverture_impossible_sans_electeurs_ni_liste_validee`,
 `test_liste_electorale_figee_apres_ouverture`, `test_un_etudiant_ne_vote_qu_une_seule_fois`,
 `test_vote_impossible_apres_la_plage_horaire`, `test_liste_d_une_autre_election_refusee`.
 
@@ -765,9 +801,11 @@ exemple : `test_cycle_complet`, `test_ouverture_impossible_sans_electeurs_ni_lis
 
 - [ ] Les quatre états d'une élection et ce qui est figé à chaque étape
 - [ ] Pourquoi le vote exige à la fois le statut « Vote ouvert » et la plage horaire
-- [ ] Les trois mesures du secret du vote, et sa limite face à un accès direct à la base
+- [ ] Les mesures du secret du vote, et pourquoi la clôture brasse l'urne
 - [ ] Ce qui se passe, ligne par ligne, quand un étudiant clique deux fois sur « Confirmer »
-- [ ] La différence entre la mise à jour conditionnelle et `select_for_update`
+- [ ] Ce qui arrive à un vote en cours quand l'administrateur clôture
+- [ ] La différence entre la mise à jour conditionnelle et `select_for_update`, et pourquoi
+  `no_key=True`
 - [ ] Pourquoi les bulletins n'apparaissent pas dans l'interface technique de Django
 
 ---
@@ -952,14 +990,14 @@ affichage d'environ une minute), et Supabase met le projet en pause après 7 jou
 .\.venv\Scripts\python.exe manage.py test
 ```
 
-Résultat attendu : `Ran 71 tests … OK`.
+Résultat attendu : `Ran 73 tests … OK`.
 
 | Application | Tests | Ce qui est vérifié |
 |---|---|---|
 | `comptes` | 15 | import, connexion, mots de passe provisoires, page publique, création de l'administrateur |
 | `elections` | 22 | calendrier, cycle de vie, liste figée, accès aux pages selon le rôle, démonstration |
 | `campagnes` | 11 | enregistrement des listes, validation, droits des directeurs, visibilité, PDF |
-| `vote` | 16 | secret du vote, vote unique, plage horaire, choix invalides |
+| `vote` | 18 | secret du vote, brassage de l'urne, vote unique, plage horaire, choix invalides |
 | `resultats` | 7 | comptage, égalités, visibilité des résultats et des exports |
 
 - Django crée une base de test vide, puis l'efface à la fin. Chaque test s'exécute dans une
@@ -967,9 +1005,9 @@ Résultat attendu : `Ran 71 tests … OK`.
 - [bde_vote/fabriques.py](bde_vote/fabriques.py) fournit des raccourcis : `creer_utilisateur`,
   `creer_election`, `creer_liste`, `inscrire`.
 - Pendant les tests seulement, un hachage rapide remplace PBKDF2
-  ([settings.py](bde_vote/settings.py#L257-L259)) : les 71 tests tournent en quelques secondes.
+  ([settings.py](bde_vote/settings.py#L257-L259)) : les 73 tests tournent en quelques secondes.
 - Un test se lit en trois temps : préparer, agir, vérifier. Par exemple
-  [`test_un_etudiant_ne_vote_qu_une_seule_fois`](vote/tests.py#L57-L61) : un étudiant vote pour la
+  [`test_un_etudiant_ne_vote_qu_une_seule_fois`](vote/tests.py#L99-L103) : un étudiant vote pour la
   liste A, puis tente de voter pour la liste B ; on vérifie qu'il n'y a qu'un bulletin, pour la
   liste A.
 
@@ -1035,9 +1073,15 @@ Les deux requêtes passent la première vérification, mais la mise à jour cond
 réussir qu'une. La seconde modifie 0 ligne, est annulée et affiche « Vous avez déjà voté »
 (section 3.7).
 
+**Un étudiant vote au moment où l'administrateur clôture. Que se passe-t-il ?**
+Si son vote a déjà émargé, la clôture l'attend et le compte. S'il arrive pendant la clôture, il
+attend, puis il est refusé : « Le vote vient d'être clôturé ». Aucun bulletin n'entre dans l'urne
+après le brassage (section 3.7).
+
 **Pourquoi un UUID pour le bulletin ?**
 Un numéro qui s'incrémente révélerait l'ordre des votes, qu'on pourrait rapprocher de l'ordre des
-émargements. Un UUID aléatoire ne révèle rien (section 5.4).
+émargements. Un UUID aléatoire ne révèle rien, et la clôture recrée de toute façon les bulletins
+dans un ordre aléatoire (section 5.4).
 
 **Où est la base en ligne et comment Django s'y connecte-t-il ?**
 Chez Supabase, à Francfort. Django passe par le pooler en IPv4, avec une connexion chiffrée. Les
@@ -1052,9 +1096,10 @@ voté (section 5.4).
 
 **L'administrateur peut-il savoir pour qui j'ai voté ?**
 Pas dans l'application : aucune page ni aucune table ne relie un bulletin à un électeur. Avec un
-accès direct à PostgreSQL, c'est différent : le numéro de transaction caché (`xmin`) est le même pour
-l'émargement et le bulletin d'un vote. Cet accès doit donc être réservé à une personne de confiance.
-Une amélioration est possible (section 5.4).
+accès direct à PostgreSQL, pendant le vote, le numéro de transaction caché (`xmin`) est le même pour
+l'émargement et le bulletin d'un vote. C'est pourquoi la clôture brasse l'urne : toutes les lignes
+prennent le même numéro, et les bulletins sont recréés dans un ordre aléatoire (section 5.4).
+Pendant le vote, cet accès doit être réservé à une personne de confiance.
 
 **Et si un étudiant modifie le formulaire HTML pour voter pour une liste non validée, ou d'une autre
 élection ?**
@@ -1135,8 +1180,8 @@ compartiment public pour les logos, un privé pour les programmes.
 
 **Quelles sont les limites de votre application ?**
 
-- Le secret du vote repose sur la confiance envers la personne qui a un accès direct à la base
-  (section 5.4).
+- Pendant le vote, le secret repose sur la confiance envers la personne qui a un accès direct à
+  la base ; la clôture efface ensuite la correspondance (section 5.4).
 - Sans serveur d'e-mail configuré, « mot de passe oublié » n'envoie rien : l'administration
   réinitialise le mot de passe.
 - L'hébergement gratuit met le site en veille ; un scrutin officiel demande une offre payante ou un
@@ -1146,9 +1191,9 @@ compartiment public pour les logos, un privé pour les programmes.
 - Un seul tour, un vote par liste.
 
 **Quelles améliorations proposeriez-vous ?**
-Réécrire les lignes de l'élection à la clôture pour effacer la correspondance par transaction ; un
-vote chiffré pour un scrutin officiel ; l'envoi des identifiants par e-mail ; la double
-authentification pour l'administration ; un journal des actions ; un hébergement payant.
+Un vote chiffré pour un scrutin officiel, qui supprimerait le besoin de confiance pendant le vote ;
+l'envoi des identifiants par e-mail ; la double authentification pour l'administration ; un journal
+des actions ; un hébergement payant.
 
 ---
 
@@ -1157,26 +1202,27 @@ authentification pour l'administration ; un journal des actions ; un hébergemen
 Faites-les sur votre copie du projet, dans une branche à vous, puis annulez vos changements avec
 `git checkout -- .` si vous ne voulez pas les garder.
 
-**1. La ligne qui empêche le double vote.** Dans [vote/services.py](vote/services.py#L66-L68),
+**1. La ligne qui empêche le double vote.** Dans [vote/services.py](vote/services.py#L72-L74),
 retirez `a_vote=False` du filtre, puis lancez `manage.py test vote`.
 
 <details>
 <summary>Ce qui se passe</summary>
 
-Les 16 tests passent encore ! `verifier_droit_de_vote` arrête déjà un second vote fait *après* le
+Les 18 tests passent encore ! `verifier_droit_de_vote` arrête déjà un second vote fait *après* le
 premier. La condition `a_vote=False` protège contre deux requêtes *simultanées*, et aucun test ne
 simule ce cas. Remettez la ligne, puis faites l'exercice 2.
 </details>
 
 **2. Écrire le test qui manque.** Écrivez un test qui échoue quand on retire `a_vote=False`, et qui
 passe quand la condition est là. Indice : simulez la seconde requête en désactivant la vérification
-avec `unittest.mock.patch`.
+avec `unittest.mock.patch`,
+comme le fait déjà `test_un_vote_retenu_par_la_cloture_est_refuse`.
 
 <details>
 <summary>Une solution</summary>
 
-À ajouter dans la classe `RegleDeVoteTests` de [vote/tests.py](vote/tests.py), avec
-`from unittest import mock` en haut du fichier :
+À ajouter dans la classe `RegleDeVoteTests` de [vote/tests.py](vote/tests.py), qui importe déjà
+`mock` :
 
 ```python
 def test_deux_requetes_simultanees_un_seul_bulletin(self):
@@ -1191,7 +1237,7 @@ def test_deux_requetes_simultanees_un_seul_bulletin(self):
 
 Sans la condition, l'`UPDATE` modifie une ligne et un second bulletin est déposé : le test échoue.
 Avec la condition, il passe. Si l'équipe garde ce test, pensez à mettre à jour le nombre de tests
-(71) dans le README, le guide de l'équipe, le rapport et les diapositives.
+(73) dans le README, le guide de l'équipe, le rapport et les diapositives.
 </details>
 
 **3. Voir le SQL.** Dans `manage.py shell`, affichez le SQL du comptage des voix (section 3.8),
@@ -1235,6 +1281,9 @@ pas être clôturée : `cloturer_vote` doit lever `TransitionImpossible`.
 | Index | Structure qui accélère la recherche dans une table |
 | Transaction | Groupe d'écritures entièrement gardé ou entièrement annulé |
 | Verrou de ligne | `SELECT … FOR UPDATE` : les autres transactions attendent avant de modifier cette ligne |
+| Interblocage | Deux transactions qui s'attendent l'une l'autre ; PostgreSQL en annule une |
+| `xmin` | Colonne cachée de PostgreSQL : le numéro de la transaction qui a écrit la ligne |
+| VACUUM | Nettoyage de PostgreSQL qui efface les anciennes versions des lignes |
 | Middleware | Code exécuté pour chaque requête, avant et après la vue |
 | Décorateur | Fonction qui enveloppe une vue pour ajouter un contrôle (`@login_required`) |
 | Gabarit | Fichier HTML avec des variables et des balises Django (`{{ … }}`, `{% … %}`) |

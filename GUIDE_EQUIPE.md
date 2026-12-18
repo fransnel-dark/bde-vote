@@ -16,7 +16,7 @@ Toutes les fonctionnalités du dossier `BDE-Vote_dossier_simplifie.pdf` existent
 - les 6 modèles ;
 - les 5 applications ;
 - les 6 règles de sécurité ;
-- 71 tests automatiques, réussis sous Python 3.12 et 3.14.
+- 73 tests automatiques, réussis sous Python 3.12 et 3.14.
 
 Une **première version** existe aussi pour tout ce qui accompagne le code :
 
@@ -74,7 +74,7 @@ copy .env.example .env
 .\.venv\Scripts\python.exe manage.py test
 ```
 
-Le résultat doit être `Ran 71 tests … OK` (le nombre augmentera quand on ajoutera des tests). Si
+Le résultat doit être `Ran 73 tests … OK` (le nombre augmentera quand on ajoutera des tests). Si
 c'est le cas, votre projet se comporte exactement comme celui des autres.
 
 ### Lancer le site

@@ -1,4 +1,6 @@
+from collections import Counter
 from datetime import timedelta
+from unittest import mock
 
 from django.conf import settings
 from django.db import models
@@ -9,6 +11,7 @@ from django.utils import timezone
 from bde_vote.fabriques import MDP_TEST, creer_election, creer_liste, creer_utilisateur, inscrire
 from campagnes.models import StatutValidation
 from elections.models import Election, InscriptionElectorale
+from elections.services import cloturer_vote, publier_resultats
 
 from .models import Bulletin
 from .services import CHOIX_BLANC, VoteImpossible, enregistrer_vote
@@ -29,6 +32,45 @@ class SecretDuVoteTests(TestCase):
         noms = {c.name for c in InscriptionElectorale._meta.get_fields()}
         self.assertNotIn("date_vote", noms)
         self.assertNotIn("a_vote_le", noms)
+
+
+class BrassageDeLUrneTests(TestCase):
+    def setUp(self):
+        self.election = creer_election(statut=Election.Statut.OUVERT)
+        self.liste_a = creer_liste(self.election, "Liste A")
+        self.liste_b = creer_liste(self.election, "Liste B")
+        self.electeurs = [creer_utilisateur(f"ETU{i:03d}") for i in range(8)]
+        inscrire(self.election, *self.electeurs)
+        choix = [self.liste_a] * 3 + [self.liste_b] * 2 + [None]
+        for electeur, candidature in zip(self.electeurs, choix):
+            enregistrer_vote(electeur, self.election, candidature)
+
+    def test_la_cloture_brasse_l_urne_sans_changer_les_voix(self):
+        anciens_ids = set(Bulletin.objects.values_list("id", flat=True))
+        avant = Counter(Bulletin.objects.values_list("candidature_id", flat=True))
+        with self.captureOnCommitCallbacks(execute=True) as rappels:
+            cloturer_vote(self.election)
+        apres = Counter(Bulletin.objects.values_list("candidature_id", flat=True))
+        self.assertEqual(apres, avant)
+        self.assertEqual(apres, {self.liste_a.pk: 3, self.liste_b.pk: 2, None: 1})
+        # Bulletins recréés : aucun ne garde l'identifiant qu'il avait pendant le vote.
+        self.assertFalse(anciens_ids & set(Bulletin.objects.values_list("id", flat=True)))
+        self.assertEqual(InscriptionElectorale.objects.filter(election=self.election, a_vote=True).count(), 6)
+        self.assertEqual(len(rappels), 1)  # nettoyage des anciennes versions, après la validation
+        with self.captureOnCommitCallbacks() as rappels:
+            publier_resultats(self.election)
+        self.assertEqual(len(rappels), 1)  # second nettoyage à la publication
+
+    def test_un_vote_retenu_par_la_cloture_est_refuse(self):
+        retardataire = self.electeurs[-1]
+        # Le vote a passé la vérification, puis la clôture l'a fait attendre : quand il reprend,
+        # l'élection est close.
+        Election.objects.filter(pk=self.election.pk).update(statut=Election.Statut.CLOS)
+        with mock.patch("vote.services.verifier_droit_de_vote"):
+            with self.assertRaisesMessage(VoteImpossible, "vient d'être clôturé"):
+                enregistrer_vote(retardataire, self.election, self.liste_a)
+        self.assertEqual(Bulletin.objects.count(), 6)
+        self.assertFalse(InscriptionElectorale.objects.get(electeur=retardataire).a_vote)
 
 
 class RegleDeVoteTests(TestCase):

@@ -11,7 +11,8 @@ class Bulletin(models.Model):
 
     Secret du vote : ce modèle ne contient AUCUN lien vers l'électeur, et
     volontairement aucune date. Son identifiant est un UUID aléatoire, pour que
-    l'ordre des bulletins ne révèle pas l'ordre de passage des votants.
+    l'ordre des bulletins ne révèle pas l'ordre de passage des votants ; à la
+    clôture, l'urne est brassée (vote/services.py, brasser_l_urne).
     Un bulletin sans candidature est un vote blanc.
     """
 
