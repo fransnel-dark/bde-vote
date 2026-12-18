@@ -54,7 +54,7 @@ bouton « Partager » dans Trello et dans Google Drive.
 ### Récupérer le code (Membre 2 et Membre 3)
 
 ```powershell
-git clone https://github.com/COMPTE/bde-vote.git
+git clone https://github.com/fransnel-dark/bde-vote.git
 cd bde-vote
 ```
 
@@ -94,19 +94,14 @@ Ouvrez ensuite <http://127.0.0.1:8000/>. Les comptes de démonstration sont dans
 
 ### Mise en place (Membre 1, une seule fois)
 
-1. Créez un dépôt **privé** `bde-vote` sur GitHub, sans README.
-2. Dans le dossier du projet, lancez les commandes ci-dessous.
-3. Sur GitHub, ouvrez *Settings → Collaborators* et invitez Membre 2 et Membre 3.
-4. Dans *Settings → Branches*, protégez `main` : on ne pousse plus directement dessus, tout passe par une *pull request*.
+Le dépôt existe : <https://github.com/fransnel-dark/bde-vote>. Il est **public** pour rester dans
+les offres gratuites de GitHub et de Render. Aucun secret n'y figure : `.env`, `.env.supabase` et
+la base sont exclus par `.gitignore`. Il reste à :
 
-```powershell
-git init
-git add .
-git commit -m "Base du projet BDE-Vote"
-git branch -M main
-git remote add origin https://github.com/COMPTE/bde-vote.git
-git push -u origin main
-```
+1. ouvrir *Settings → Collaborators* et inviter Membre 2 et Membre 3 ;
+2. dans *Settings → Branches*, protéger `main` : on ne pousse plus directement dessus, tout passe par une *pull request*.
+
+Render redéploie le site en ligne à chaque fusion dans `main`.
 
 ### Chaque tâche, pour tout le monde
 
@@ -169,7 +164,8 @@ puis dans « En revue » quand votre *pull request* est ouverte.
 
 ### Membre 1
 
-- [ ] **En premier** : créer le dépôt GitHub, inviter l'équipe et protéger `main` (section 3). Les autres tâches en dépendent.
+- [x] Créer le dépôt GitHub : <https://github.com/fransnel-dark/bde-vote>.
+- [ ] **En premier** : inviter l'équipe et protéger `main` (section 3).
 - [ ] Rendre l'interface **indépendante d'Internet**. Bootstrap, les icônes et les polices sont aujourd'hui chargés depuis Internet. Téléchargez-les dans `static/vendor/` et modifiez `templates/base.html`. Sans cela, si la salle de soutenance n'a pas de Wi-Fi, le site perd sa mise en page.
 - [ ] Relire le **rapport** en entier, le coordonner et rassembler les relectures des deux autres.
 - [ ] Demander à l'école l'**autorisation d'utiliser le logo du DIT**.
@@ -177,19 +173,21 @@ puis dans « En revue » quand votre *pull request* est ouverte.
 
 ### Membre 2
 
-- [ ] Faire tourner le projet et les tests sur **PostgreSQL** (Supabase), comme l'exige le dossier. Tout est prêt sauf le mot de passe de la base : suivez le `README.md`, section « Base de données ».
+- [x] Faire tourner le projet sur **PostgreSQL** (Supabase), comme l'exige le dossier : c'est le cas du site en ligne.
+- [ ] (Optionnel) Lancer aussi les tests sur PostgreSQL depuis son poste : `README.md`, section « Base de données ».
 - [ ] Ajouter au moins un test à `vote` ou à `elections`, et savoir l'expliquer.
 - [ ] Maîtriser les **diagrammes** (`docs/diagrammes/`, sources `.mmd` modifiables avec Mermaid) et l'explication du **vote secret** : pourquoi `Bulletin` n'a ni électeur ni date.
 
 ### Membre 3
 
-- [ ] **Mettre le site en ligne** sur Render (bonus) : `README.md`, section « Déploiement ». Il faut d'abord le dépôt GitHub (Membre 1) et le mot de passe de la base (Membre 2).
-- [ ] Relire le **manuel d'utilisation** en refaisant chaque parcours sur le site, puis y noter l'adresse du site en ligne.
+- [x] **Mettre le site en ligne** sur Render : <https://bde-vote.onrender.com>.
+- [ ] Sur le site en ligne, se connecter en administrateur puis envoyer le logo d'une liste, pour vérifier le stockage Supabase.
+- [ ] Relire le **manuel d'utilisation** en refaisant chaque parcours sur le site en ligne (l'adresse y est déjà notée).
 - [ ] Enregistrer une **vidéo de démonstration** de 3 à 5 minutes du scénario complet (section 6). Elle sert de secours si la démo en direct échoue.
 
 ### Ensemble
 
-- [ ] Remplacer `[Prénom NOM]`, `[Nom de l'enseignant]` et `[adresse du site]` dans le rapport, le manuel et les diapositives (Ctrl+H dans Google Docs et Slides).
+- [ ] Remplacer `[Prénom NOM]` et `[Nom de l'enseignant]` dans le rapport et les diapositives (Ctrl+H dans Google Docs et Slides).
 - [ ] Reformuler avec ses mots les sections du rapport et les diapositives de sa partie.
 - [ ] Relire les *pull requests* des deux autres.
 - [ ] Faire une répétition générale de la démo, la veille, avec `peupler_demo --reinitialiser`. Chacun répond seul à trois questions des deux autres sur sa partie.

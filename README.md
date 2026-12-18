@@ -7,6 +7,9 @@ L'administration organise le scrutin. Chaque liste publie son programme par l'in
 son Directeur de campagne. Les étudiants inscrits votent en ligne, **une seule fois** et **de
 manière anonyme**.
 
+**Site en ligne : <https://bde-vote.onrender.com>** (Render et Supabase, offres gratuites : la
+première visite après 15 minutes d'inactivité prend environ une minute).
+
 ## Installation (développement)
 
 Prérequis : Python 3.12 ou plus récent.
