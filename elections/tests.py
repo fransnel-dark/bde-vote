@@ -225,6 +225,53 @@ class DemoTests(TestCase):
         self.assertTrue(Utilisateur.objects.get(matricule="ADMINDEMO").check_password("Secret-Demo-123"))
         self.assertEqual(Election.objects.filter(titre__startswith="[Démo]").count(), 2)
 
+    @override_settings(DEBUG=False, DEMO_MOT_DE_PASSE="Ancien-Secret-123")
+    def test_deploiement_donne_le_nouveau_mot_de_passe_a_tous_les_comptes_de_demo(self):
+        from io import StringIO
+
+        from django.core.management import call_command
+
+        from campagnes.services import creer_candidature
+
+        admin = Utilisateur.objects.create_superuser(matricule="ADMIN", password="Mot-De-Passe-Perso-9")
+        call_command("peupler_demo", "--electeurs", "5", "--sans-fichiers", stdout=StringIO())
+        demo = Election.objects.get(titre__startswith="[Démo]", statut=Election.Statut.PREPARATION)
+        # Une liste ajoutée pendant la démo : son directeur reçoit un mot de passe provisoire.
+        creer_candidature(demo, "Liste ajoutée", "DIR004", "Diallo")
+        # Un compte de démo qui sert aussi dans une vraie élection n'est jamais touché.
+        partage = Utilisateur.objects.get(matricule="ETU2026002")
+        inscrire(creer_election(titre="Élection réelle"), partage)
+
+        with self.settings(DEMO_MOT_DE_PASSE="Nouveau-Secret-456"):
+            sortie = StringIO()
+            call_command("peupler_demo", "--si-absente", stdout=sortie)
+
+        for matricule in ("ADMINDEMO", "DIR001", "DIR003", "DIR004", "ETU2026001", "ETU2026005"):
+            compte = Utilisateur.objects.get(matricule=matricule)
+            self.assertTrue(compte.check_password("Nouveau-Secret-456"), matricule)
+        self.assertFalse(Utilisateur.objects.get(matricule="DIR004").mot_de_passe_provisoire)
+        self.assertIn("remis sur 8 compte(s)", sortie.getvalue())  # 4 directeurs, 4 étudiants sur 5
+        partage.refresh_from_db()
+        self.assertTrue(partage.check_password("Ancien-Secret-123"))
+        admin.refresh_from_db()
+        self.assertTrue(admin.check_password("Mot-De-Passe-Perso-9"))
+        self.assertEqual(Election.objects.filter(titre__startswith="[Démo]").count(), 2)
+
+    @override_settings(DEBUG=False, DEMO_MOT_DE_PASSE="Secret-Demo-123")
+    def test_deploiement_ne_deconnecte_pas_un_compte_de_demo_a_jour(self):
+        from io import StringIO
+
+        from django.core.management import call_command
+
+        call_command("peupler_demo", "--electeurs", "5", "--sans-fichiers", stdout=StringIO())
+        self.assertTrue(self.client.login(matricule="ETU2026001", password="Secret-Demo-123"))
+        avant = Utilisateur.objects.get(matricule="ETU2026001").password
+        sortie = StringIO()
+        call_command("peupler_demo", "--si-absente", stdout=sortie)
+        self.assertNotIn("remis sur", sortie.getvalue())
+        self.assertEqual(Utilisateur.objects.get(matricule="ETU2026001").password, avant)
+        self.assertEqual(self.client.get(reverse("accueil")).wsgi_request.user.matricule, "ETU2026001")
+
     @override_settings(DEBUG=False, DEMO_MOT_DE_PASSE="")
     def test_bouton_de_demo_absent_en_ligne_sans_mot_de_passe(self):
         admin = creer_utilisateur("ADM1", role=Utilisateur.Role.ADMIN)

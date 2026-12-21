@@ -10,6 +10,8 @@ tableau de bord de l'administrateur.
 - Le compte ADMINDEMO (administrateur sans droits de super-utilisateur) reçoit le même mot de passe
   que les autres comptes de démonstration : l'équipe peut ainsi parcourir l'espace administration
   sans connaître le mot de passe du compte ADMIN, qui n'est jamais modifié.
+- À chaque déploiement, une démonstration déjà présente n'est pas recréée, mais ses comptes
+  reprennent le mot de passe DEMO_MOT_DE_PASSE du moment : le changer dans Render suffit.
 
 Contenu :
   - « [Démo] Élection du Bureau des Étudiants » (année en cours) : en préparation, trois listes
@@ -22,9 +24,10 @@ from datetime import timedelta
 from pathlib import Path
 
 from django.conf import settings
-from django.contrib.auth.hashers import make_password
+from django.contrib.auth.hashers import check_password, make_password
 from django.core.files import File
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from campagnes.models import AxeProgramme, Candidature, MembreListe, Programme, StatutValidation
@@ -35,6 +38,8 @@ from .models import Election, InscriptionElectorale
 
 PREFIXE = "[Démo]"
 MATRICULE_ADMIN_DEMO = "ADMINDEMO"
+# Matricules des comptes créés par la démonstration (et des directeurs ajoutés à ses listes).
+MOTIF_COMPTES_DEMO = r"^(DIR\d{3}|ETU2026\d{3})$"
 MDP_ADMIN = "Admin-Demo-2026"
 MDP_DIRECTEUR = "Directeur-Demo-2026"
 MDP_ETUDIANT = "Etudiant-Demo-2026"
@@ -192,6 +197,48 @@ def assurer_admin_demo():
     return cree
 
 
+def aligner_mots_de_passe_demo():
+    """Donne aux directeurs et étudiants de la démonstration le mot de passe de démonstration actuel.
+
+    Au déploiement, une démonstration déjà présente n'est pas recréée. Sans cette étape, un
+    changement de DEMO_MOT_DE_PASSE dans Render n'atteindrait que le compte ADMINDEMO : les comptes
+    DIR00x et ETU2026xxx garderaient l'ancien mot de passe et plus personne ne pourrait s'y connecter.
+
+    Seuls les comptes rattachés à la démonstration (inscrits à une élection de démonstration ou
+    directeurs d'une de ses listes) sont concernés ; un compte qui sert aussi dans une autre
+    élection n'est jamais touché. Un compte déjà à jour n'est pas réécrit, pour ne déconnecter
+    personne. Vérifier un mot de passe est lent, exprès : un hachage partagé par plusieurs comptes
+    (les étudiants créés ensemble) n'est vérifié qu'une fois. Renvoie le nombre de comptes modifiés.
+    """
+    verifier_autorisation()
+    mdp = mots_de_passe()
+    elections = elections_demo()
+    autres = Election.objects.exclude(pk__in=elections)
+    comptes = (
+        Utilisateur.objects.filter(matricule__regex=MOTIF_COMPTES_DEMO)
+        .filter(Q(inscriptions__election__in=elections) | Q(candidatures_dirigees__election__in=elections))
+        .exclude(inscriptions__election__in=autres)
+        .exclude(candidatures_dirigees__election__in=autres)
+        .exclude(role=Utilisateur.Role.ADMIN)
+        .values_list("pk", "matricule", "password")
+        .distinct()
+    )
+    a_jour = {}  # (rôle, hachage) -> le hachage correspond-il au mot de passe actuel ?
+    a_corriger = {"directeur": [], "etudiant": []}
+    for pk, matricule, hachage in comptes:
+        role = "directeur" if matricule.startswith("DIR") else "etudiant"
+        if (role, hachage) not in a_jour:
+            a_jour[role, hachage] = check_password(mdp[role], hachage)
+        if not a_jour[role, hachage]:
+            a_corriger[role].append(pk)
+    for role, ids in a_corriger.items():
+        if ids:
+            Utilisateur.objects.filter(pk__in=ids).update(
+                password=make_password(mdp[role]), mot_de_passe_provisoire=False,
+            )
+    return sum(len(ids) for ids in a_corriger.values())
+
+
 def supprimer_demo():
     """Supprime les élections de démonstration et les comptes DIR00x / ETU2026xxx devenus inutiles.
 
@@ -208,7 +255,7 @@ def supprimer_demo():
     nb_elections = elections.count()
     elections.delete()  # supprime aussi les listes, programmes et inscriptions
     comptes = Utilisateur.objects.filter(
-        matricule__regex=r"^(DIR\d{3}|ETU2026\d{3})$",
+        matricule__regex=MOTIF_COMPTES_DEMO,
         inscriptions__isnull=True, candidatures_dirigees__isnull=True,
     )
     nb_comptes = comptes.count()

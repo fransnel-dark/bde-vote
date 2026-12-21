@@ -69,7 +69,9 @@ Sur le site en ligne (`DJANGO_DEBUG=0`), ces mots de passe publics ne sont jamai
 démonstration n'y existe que si la variable `DEMO_MOT_DE_PASSE` est définie (10 caractères au
 moins) : tous les comptes de démonstration reçoivent alors ce mot de passe privé. `build.sh` la
 charge au déploiement si elle n'existe pas encore, et le bouton du tableau de bord la réinitialise
-avant une présentation. Sans cette variable, ni la commande ni le bouton ne la créent.
+avant une présentation. Sans cette variable, ni la commande ni le bouton ne la créent. Pour changer
+ce mot de passe, il suffit de modifier la variable dans Render : au déploiement suivant, tous les
+comptes de démonstration (`ADMINDEMO`, directeurs et étudiants) reçoivent le nouveau.
 
 Le compte `ADMIN` du site en ligne garde toujours son propre mot de passe. Pour parcourir l'espace
 administration sans le connaître, l'équipe utilise `ADMINDEMO` : un administrateur de l'application
@@ -185,7 +187,7 @@ accès à Internet pour s'afficher avec la bonne typographie.
 .\.venv\Scripts\python.exe manage.py test
 ```
 
-Résultat attendu : `Ran 73 tests … OK`, sous Python 3.12 (version du dossier) comme sous 3.14.
+Résultat attendu : `Ran 75 tests … OK`, sous Python 3.12 (version du dossier) comme sous 3.14.
 
 Les tests couvrent notamment : le vote unique, le refus hors plage horaire ou pour un non-inscrit,
 l'absence de lien entre bulletin et électeur, la visibilité des programmes et des résultats,
@@ -266,7 +268,8 @@ Fichiers utilisés :
 
 - `render.yaml` : le plan Render (« Blueprint ») ;
 - `build.sh` : dépendances, `collectstatic`, `migrate`, création du compte administrateur, puis
-  chargement de la démonstration si `DEMO_MOT_DE_PASSE` est défini ;
+  chargement de la démonstration si `DEMO_MOT_DE_PASSE` est défini (si elle existe déjà, ses
+  comptes reprennent ce mot de passe) ;
 - `requirements-production.txt` : ajoute `gunicorn` et `django-storages`.
 
 ### Mise en ligne

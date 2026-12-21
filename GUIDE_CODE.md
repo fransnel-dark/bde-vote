@@ -787,12 +787,15 @@ bulletin à 17 h 59 et confirme à 18 h 01 est refusé si le scrutin ferme à 18
 
 [elections/demo.py](elections/demo.py) et la commande `peupler_demo` créent deux élections, 40
 étudiants, 3 directeurs et le compte `ADMINDEMO`. En ligne, ils n'existent que si la variable
-`DEMO_MOT_DE_PASSE` est définie ; le bouton « Réinitialiser la démonstration » recrée tout. Ce n'est
-pas une exigence du dossier : c'est un outil de présentation.
+`DEMO_MOT_DE_PASSE` est définie ; le bouton « Réinitialiser la démonstration » recrée tout. À chaque
+déploiement, une démonstration déjà présente n'est pas recréée, mais ses comptes reprennent le mot de
+passe du moment (`aligner_mots_de_passe_demo`) : sans cela, changer le mot de passe dans Render ne
+changeait que celui d'`ADMINDEMO`, et les étudiants ne pouvaient plus se connecter. Ce n'est pas une
+exigence du dossier : c'est un outil de présentation.
 
 ### Tests de la partie B
 
-[elections/tests.py](elections/tests.py), 22 tests, et [vote/tests.py](vote/tests.py), 18 tests. Par
+[elections/tests.py](elections/tests.py), 24 tests, et [vote/tests.py](vote/tests.py), 18 tests. Par
 exemple : `test_cycle_complet`, `test_un_vote_retenu_par_la_cloture_est_refuse`, `test_ouverture_impossible_sans_electeurs_ni_liste_validee`,
 `test_liste_electorale_figee_apres_ouverture`, `test_un_etudiant_ne_vote_qu_une_seule_fois`,
 `test_vote_impossible_apres_la_plage_horaire`, `test_liste_d_une_autre_election_refusee`.
@@ -973,7 +976,8 @@ flowchart LR
 3. `migrate` : mettre les tables à jour ;
 4. `creer_admin` : créer le compte administrateur s'il n'existe pas
    ([comptes/management/commands/creer_admin.py](comptes/management/commands/creer_admin.py)) ;
-5. `peupler_demo --si-absente` : charger la démonstration si elle n'existe pas.
+5. `peupler_demo --si-absente` : charger la démonstration si elle n'existe pas ; sinon, remettre le
+   mot de passe de démonstration actuel sur ses comptes.
 
 [render.yaml](render.yaml) décrit le service et ses variables d'environnement. Celles marquées
 `sync: false` sont des secrets : mot de passe de la base, clés S3, mot de passe administrateur et
@@ -990,12 +994,12 @@ affichage d'environ une minute), et Supabase met le projet en pause après 7 jou
 .\.venv\Scripts\python.exe manage.py test
 ```
 
-Résultat attendu : `Ran 73 tests … OK`.
+Résultat attendu : `Ran 75 tests … OK`.
 
 | Application | Tests | Ce qui est vérifié |
 |---|---|---|
 | `comptes` | 15 | import, connexion, mots de passe provisoires, page publique, création de l'administrateur |
-| `elections` | 22 | calendrier, cycle de vie, liste figée, accès aux pages selon le rôle, démonstration |
+| `elections` | 24 | calendrier, cycle de vie, liste figée, accès aux pages selon le rôle, démonstration |
 | `campagnes` | 11 | enregistrement des listes, validation, droits des directeurs, visibilité, PDF |
 | `vote` | 18 | secret du vote, brassage de l'urne, vote unique, plage horaire, choix invalides |
 | `resultats` | 7 | comptage, égalités, visibilité des résultats et des exports |
@@ -1005,7 +1009,7 @@ Résultat attendu : `Ran 73 tests … OK`.
 - [bde_vote/fabriques.py](bde_vote/fabriques.py) fournit des raccourcis : `creer_utilisateur`,
   `creer_election`, `creer_liste`, `inscrire`.
 - Pendant les tests seulement, un hachage rapide remplace PBKDF2
-  ([settings.py](bde_vote/settings.py#L257-L259)) : les 73 tests tournent en quelques secondes.
+  ([settings.py](bde_vote/settings.py#L257-L259)) : les 75 tests tournent en quelques secondes.
 - Un test se lit en trois temps : préparer, agir, vérifier. Par exemple
   [`test_un_etudiant_ne_vote_qu_une_seule_fois`](vote/tests.py#L99-L103) : un étudiant vote pour la
   liste A, puis tente de voter pour la liste B ; on vérifie qu'il n'y a qu'un bulletin, pour la
@@ -1237,7 +1241,7 @@ def test_deux_requetes_simultanees_un_seul_bulletin(self):
 
 Sans la condition, l'`UPDATE` modifie une ligne et un second bulletin est déposé : le test échoue.
 Avec la condition, il passe. Si l'équipe garde ce test, pensez à mettre à jour le nombre de tests
-(73) dans le README, le guide de l'équipe, le rapport et les diapositives.
+(75) dans le README, le guide de l'équipe, le rapport et les diapositives.
 </details>
 
 **3. Voir le SQL.** Dans `manage.py shell`, affichez le SQL du comptage des voix (section 3.8),

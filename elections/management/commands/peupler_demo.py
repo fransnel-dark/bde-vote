@@ -4,8 +4,9 @@ Usage : python manage.py peupler_demo [--electeurs 40] [--reinitialiser] [--si-a
 
 --reinitialiser supprime d'abord la démonstration (bulletins, listes, inscriptions) et les comptes
 DIR00x / ETU2026xxx qui ne servent plus ailleurs, puis recrée tout avec un calendrier à jour.
---si-absente ne fait rien si la démonstration n'est pas autorisée ici, et seulement vérifier le
-compte ADMINDEMO si elle existe déjà : c'est la forme utilisée par build.sh à chaque déploiement.
+--si-absente ne fait rien si la démonstration n'est pas autorisée ici. Si elle existe déjà, il remet
+seulement en état le compte ADMINDEMO et donne à tous les comptes de démonstration le mot de passe
+DEMO_MOT_DE_PASSE du moment : c'est la forme utilisée par build.sh à chaque déploiement.
 
 En développement, identifiants de démonstration (publics, jamais utilisés en ligne) :
   - administrateur : matricule ADMIN, mot de passe « Admin-Demo-2026 »
@@ -47,9 +48,14 @@ class Command(BaseCommand):
             if demo.demo_existe():
                 try:
                     cree = demo.assurer_admin_demo()
+                    alignes = demo.aligner_mots_de_passe_demo()
                 except demo.DemoIndisponible as erreur:
                     raise CommandError(str(erreur)) from erreur
-                self.stdout.write("Démonstration déjà présente." + (" Compte ADMINDEMO créé." if cree else ""))
+                self.stdout.write(
+                    "Démonstration déjà présente."
+                    + (" Compte ADMINDEMO créé." if cree else "")
+                    + (f" Mot de passe de démonstration remis sur {alignes} compte(s)." if alignes else "")
+                )
                 return
         try:
             resume = demo.creer_demo(

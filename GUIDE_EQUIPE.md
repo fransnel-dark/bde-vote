@@ -16,7 +16,7 @@ Toutes les fonctionnalités du dossier `BDE-Vote_dossier_simplifie.pdf` existent
 - les 6 modèles ;
 - les 5 applications ;
 - les 6 règles de sécurité ;
-- 73 tests automatiques, réussis sous Python 3.12 et 3.14.
+- 75 tests automatiques, réussis sous Python 3.12 et 3.14.
 
 Une **première version** existe aussi pour tout ce qui accompagne le code :
 
@@ -74,7 +74,7 @@ copy .env.example .env
 .\.venv\Scripts\python.exe manage.py test
 ```
 
-Le résultat doit être `Ran 73 tests … OK` (le nombre augmentera quand on ajoutera des tests). Si
+Le résultat doit être `Ran 75 tests … OK` (le nombre augmentera quand on ajoutera des tests). Si
 c'est le cas, votre projet se comporte exactement comme celui des autres.
 
 ### Lancer le site
@@ -97,6 +97,14 @@ le même mot de passe privé, transmis en message privé (jamais dans Trello ni 
 Le compte `ADMIN` reste personnel : son mot de passe n'est pas celui de la démonstration.
 
 **À savoir**
+
+- Quand l'administration crée une **nouvelle liste** avec un matricule de directeur qui n'existe pas
+  encore (par exemple `DIR004`), le site crée ce compte avec **son propre mot de passe provisoire**,
+  affiché une seule fois juste après. Ce n'est pas le mot de passe de la démonstration. S'il est
+  perdu : ouvrir la liste, puis **Nouveau mot de passe** dans le cadre « Directeur de campagne ».
+  Au déploiement suivant, ce compte reçoit aussi le mot de passe de la démonstration.
+- Si le mot de passe de la démonstration change dans Render (`DEMO_MOT_DE_PASSE`), tous les comptes
+  de démonstration le reçoivent au déploiement suivant.
 
 - La **base de données n'est pas partagée** : chacun a la sienne (`db.sqlite3`), remplie par `peupler_demo`.
 - On partage le **code** par GitHub, jamais la base, le dossier `.venv` ni le fichier `.env`. Ils sont déjà exclus dans `.gitignore`.
